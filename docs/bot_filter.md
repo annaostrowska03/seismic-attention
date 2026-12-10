@@ -90,3 +90,57 @@ Fixed on 2026-12-10, before labelling.
   gives 37.0%.
 - **`template` can mark a person** who starts every post with the same block of hashtags.
 - **Organisations are not separated from bots:** both are removed.
+
+## 6. How to run
+
+```bash
+# author table from all posts of the period -> hdfs:///curated/bsky/authors,
+# control numbers -> data/processed/bot_filter_summary.json
+docker compose exec spark-master /opt/spark/bin/spark-submit /opt/app/scripts/spark_bot_filter.py
+
+# the table as it was known before a time (replay) -> hdfs:///curated/bsky/authors_until/until=2025-12-05
+docker compose exec spark-master /opt/spark/bin/spark-submit /opt/app/scripts/spark_bot_filter.py --until 2025-12-05
+
+# local copy for the evaluation on the labels (data/processed is not in Git)
+docker compose exec spark-master /opt/spark/bin/spark-submit /opt/app/scripts/spark_bot_filter.py \
+    --output file:///opt/app/data/processed/bsky/authors \
+    --summary-file /opt/app/data/processed/bot_filter_summary_local.json
+
+# tests (Spark tests need Java; this runs them in the Spark container)
+python scripts/run_spark_tests.py -k bot_filter
+```
+
+In Git Bash, prefix the `docker compose exec` commands with `MSYS_NO_PATHCONV=1`.
+
+## 7. Control numbers (2024–2025)
+
+Source: `data/processed/bot_filter_summary.json` from the Spark job on HDFS (2026-12-10, 76 s).
+
+| Number | Authors | Posts |
+|---|---|---|
+| all, study period | 223,461 | 1,370,530 |
+| bots (at least one rule) | 753 (0.34%) | 711,017 (51.9%) |
+| … `volume` | 104 | 610,999 |
+| … `template` | 542 | 675,329 |
+| … `empty_feed` | 195 | 15,389 |
+| posts with empty text / of them from bots | – | 24,489 / 15,679 (64.0%) |
+
+A post can match several rules, so the rows per rule add up to more than the bots.
+
+## 8. Test cases
+
+F = functional (automated, `pytest`), I = integration (pipeline run), Q = data quality,
+E = evaluation on hand-labelled data. Logs: [test_evidence/bot_filter/](test_evidence/bot_filter/README.md).
+
+| ID | Objective | Steps | Expected result | Actual result |
+|---|---|---|---|---|
+| BOT-F-01 | Text is normalised in the same way for every language | `test_normalized_text` | links (also shortened ones), @mentions, digits (also full-width) and Unicode spaces replaced; "e.g." or "km/h" are not links | passed |
+| BOT-F-02 | `volume` at its thresholds | `test_volume_rule_boundaries` | 30 days × 5 posts: bot; 29 days, or 149 posts in 30 days: not | passed |
+| BOT-F-03 | `template` at its thresholds; short posts do not count | `test_template_rule_boundaries`, `test_template_ignores_short_posts` | 10 of 20 long posts repeated: bot; 9 of 20, or only 19 long posts: not; 80 short identical posts: not | passed |
+| BOT-F-04 | `empty_feed` at its thresholds | `test_empty_feed_rule_boundaries` | 16 of 20 empty (empty, whitespace or missing text): bot; 15 of 20, or only 19 posts: not | passed |
+| BOT-F-05 | Posts get the verdict of their author and `has_text` | `test_label_posts`, `test_several_rules_are_listed` | unknown author counts as a person; a post with only a link has text; all matching rules listed | passed |
+| BOT-F-06 | Only posts of the period before the cut-off are used | `test_author_table_uses_only_period_posts_before_until`, `test_parse_until`, `test_output_folder_name_of_a_cut_off` | a post exactly at the cut-off is left out; a wrong date is rejected; folder name without ":" | passed |
+| BOT-F-07 | Control numbers of the table | `test_summarize` | counts in total and per rule correct | passed |
+| BOT-I-01 | The Spark job builds the table from all posts in HDFS | run the job (section 6) | finishes; table and summary written | finished in 76 s; 223,461 authors |
+| BOT-Q-01 | The table covers every post of the period once | `posts` in the summary vs `in_period` in `bsky_summary.json` | equal | 1,370,530 = 1,370,530 |
+| BOT-E-01 | The filter on the labelled sample | protocol in section 4 | weighted precision ≥ 0.90 and weighted recall ≥ 0.80 | not run yet (labels on 2026-12-11) |

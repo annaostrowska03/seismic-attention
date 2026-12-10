@@ -1,0 +1,29 @@
+Test cases: BOT-I-01, BOT-Q-01
+Command:    docker compose exec spark-master /opt/spark/bin/spark-submit /opt/app/scripts/spark_bot_filter.py
+Run at:     2026-12-10 22:49:55 (local time), 76 s in Spark
+Exit code:  0
+------------------------------------------------------------------------
+SUMMARY {"authors": 223461, "bot_authors": 753, "bot_empty_posts": 15679, "bot_posts": 711017, "empty_feed_authors": 195, "empty_feed_posts": 15389, "empty_posts": 24489, "input": "hdfs://namenode:9000/curated/bsky/posts", "output": "hdfs://namenode:9000/curated/bsky/authors", "posts": 1370530, "seconds": 76, "template_authors": 542, "template_posts": 675329, "until": null, "volume_authors": 104, "volume_posts": 610999}
+
+data/processed/bot_filter_summary.json:
+{
+  "authors": 223461,
+  "bot_authors": 753,
+  "bot_empty_posts": 15679,
+  "bot_posts": 711017,
+  "empty_feed_authors": 195,
+  "empty_feed_posts": 15389,
+  "empty_posts": 24489,
+  "input": "hdfs://namenode:9000/curated/bsky/posts",
+  "output": "hdfs://namenode:9000/curated/bsky/authors",
+  "posts": 1370530,
+  "seconds": 76,
+  "template_authors": 542,
+  "template_posts": 675329,
+  "until": null,
+  "volume_authors": 104,
+  "volume_posts": 610999
+}
+
+BOT-Q-01: posts in the author table vs in_period in data/processed/bsky_summary.json (Spark job of 2026-11-21)
+  1370530 vs 1370530 -> equal
