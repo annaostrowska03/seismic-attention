@@ -3,6 +3,8 @@ from datetime import datetime, timezone
 
 # e.g. "72 km SSE of Ancud, Chile"
 PLACE_PATTERN = re.compile(r"^(\d+) km ([NSEW]{1,3}) of (.+)$")
+# USGS gives some well-known earthquakes a title instead of a place, e.g. "2025 Aomori Prefecture, Japan Earthquake"
+NAMED_EVENT_PATTERN = re.compile(r"^(?:19|20)\d{2} (.+) Earthquake$")
 
 # return type of usgs_features() for a Spark UDF
 SPARK_SCHEMA = (
@@ -18,9 +20,16 @@ def parse_place(place):
     "72 km SSE of Ancud, Chile" -> (72.0, "Ancud", "Chile")
     "Izu Islands, Japan region" -> (None, None, "Japan")
     "south of the Fiji Islands" -> (None, None, "south of the Fiji Islands")
+    Named events have no distance; the part before the comma is the name, the rest the region:
+    "2025 Aomori Prefecture, Japan Earthquake" -> (None, "Aomori Prefecture", "Japan")
+    "2025 Drake Passage Earthquake" -> (None, None, "Drake Passage")
     """
     if not place:
         return None, None, None
+    named = NAMED_EVENT_PATTERN.match(place.strip())
+    if named:
+        name, _, region = named.group(1).rpartition(",")
+        return None, name.strip() or None, region.strip()
     distance, name, region = None, None, place.strip()
     match = PLACE_PATTERN.match(region)
     if match:
