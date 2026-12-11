@@ -60,6 +60,10 @@ Fixed on 2026-12-10, before labelling.
   counted as negative.
 - **Prediction:** `is_bot` from the author table built on all posts of the study period (no
   `--until`). The batch features use the same table.
+  *(Changed on 2026-12-11, after this protocol was fixed: the features now take the verdict of the
+  post's day, i.e. the author table built only from earlier days, so a model cannot know which
+  accounts turn out to be bots later; see [bluesky_features.md](bluesky_features.md), section 2,
+  "Human post". This evaluation still uses the table of the whole period, as fixed above.)*
 - **Metrics:**
   - precision, recall and F1, weighted with the cell weights from `bsky_label_key.csv` (posts in
     the cell / posts drawn), so they estimate the values for all posts;
