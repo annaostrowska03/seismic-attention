@@ -50,3 +50,36 @@ without looking at the labelled sample.
   posts).
 - **No changes after the labels:** the prototype sentences are not changed after seeing the labels.
   A changed set is a new version and is reported as such.
+
+*Clarifications (2026-12-11, written with the script, before any label was read; the rules above are
+unchanged):*
+
+- *Candidate thresholds are the midpoints between neighbouring distinct scores of the half, plus one
+  just above the highest score. On equal F1 the lower threshold wins (it removes fewer posts); on equal
+  F1 of the two variants, `score_max` is kept.*
+- *Posts labelled `unsure` and posts without text (no score) take no part in choosing or measuring;
+  the report counts them.*
+- *"Fewer than 40 posts labelled other" counts the posts labelled other that have a score. The 100
+  extra posts are 50 from each of the cells `<10 | quake_tsunami` and `10-99 | quake_tsunami`, none
+  drawn before, split into halves A and B at random. The weight of these two cells becomes posts in
+  the cell / all posts drawn from it. After the top-up the threshold is chosen even if there are still
+  fewer than 40.*
+- *"Expected quality" is the mean of the two held-out results (A → B and B → A). The result of the
+  final threshold on all labelled posts is shown too, marked as optimistic (in-sample).*
+- *Reported for comparison only, without any decision: the exclusion terms (`unrelated_candidate`)
+  on the same posts, and how many posts of the period the final threshold flags.*
+
+## 3. How to run the evaluation (test TOP-E-01)
+
+After the labelling (the column `topic` in `data/processed/labels/bsky_label_sample.csv`):
+
+```
+python scripts/eval_topic_filter.py
+```
+
+It prints the report and writes `data/processed/eval/topic_filter_eval.txt` and `.json` (the
+threshold to use is under `final`). It refuses to run while some posts have no topic label
+(`--allow-partial` gives preliminary numbers). With fewer than 40 posts labelled other it asks for the
+top-up: `python scripts/make_label_sample.py --top-up` writes `bsky_label_sample_topup.csv` (label
+its `topic` column) and its key next to the first sample, and the next run reads both. A dry run on
+made-up labels: [test_evidence/topic_filter/](test_evidence/topic_filter/README.md).

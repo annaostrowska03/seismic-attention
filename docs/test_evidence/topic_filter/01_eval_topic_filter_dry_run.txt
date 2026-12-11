@@ -1,0 +1,256 @@
+Test case: TOP-I-02 (dry run of the threshold script of TOP-E-01, docs/topic_filter.md section 2), before the labels
+Script:    scripts/eval_topic_filter.py (+ scripts/make_label_sample.py --top-up)
+Data:      a made-up sample drawn by scripts/make_label_sample.py with another seed (777) into the scratchpad,
+           made-up topic labels (random, or following score_max on purpose); the real sample, its key and
+           data/processed/labels are not used. Scores: the real data/processed/topic/post_scores.parquet.
+Command:   bash <scratchpad>/topic_dry_run.sh (every step below shows its command and exit code)
+Date:      2026-12-11, whole dry run 30 s
+Checks:    1 no labels -> exit 2; 2 half labelled -> exit 2, --allow-partial -> PRELIMINARY;
+           3 random labels -> full report; 4 labels planted at score_max 0.0 -> threshold -0.0002 found;
+           5 fewer than 40 other -> exit 2 with the top-up command; top-up drawn (2 x 50, weights halved),
+           refuses to overwrite; sample + top-up evaluated together.
+           data/processed/labels unchanged: sizes, modification times and md5 equal before and after.
+
+TOP-E-01 dry run, 2026-12-11 14:03
+made-up sample: scripts/make_label_sample.py --seed 777 --out <scratchpad>/topic_dry/fake (400 posts, 8 cells),
+made-up topic labels: <scratchpad>/topic_dry_labels.py; data/processed/labels is not used
+
+=== 1. no labels yet
+$ .venv/Scripts/python.exe scripts/eval_topic_filter.py --labels <scratchpad>/topic_dry/fake/bsky_label_sample.csv --key <scratchpad>/topic_dry/fake/bsky_label_key.csv --topup-labels <scratchpad>/topic_dry/fake/topup_labels.csv --topup-key <scratchpad>/topic_dry/fake/bsky_label_key_topup.csv --scores data/processed/topic/post_scores.parquet --out <scratchpad>/topic_dry/eval_empty
+No topic labels yet in <scratchpad>/topic_dry/fake/bsky_label_sample.csv: nothing to evaluate.
+exit code 2, 0 s
+
+=== 2a. half labelled: refused
+$ .venv/Scripts/python.exe scripts/eval_topic_filter.py --labels <scratchpad>/topic_dry/labels_partial.csv --key <scratchpad>/topic_dry/fake/bsky_label_key.csv --topup-labels <scratchpad>/topic_dry/fake/topup_labels.csv --topup-key <scratchpad>/topic_dry/fake/bsky_label_key_topup.csv --scores data/processed/topic/post_scores.parquet --out <scratchpad>/topic_dry/eval_partial
+Only 200 of 400 posts have a topic label. Finish labelling, or run with --allow-partial for preliminary numbers.
+exit code 2, 0 s
+
+=== 2b. half labelled, --allow-partial: preliminary
+$ .venv/Scripts/python.exe scripts/eval_topic_filter.py --labels <scratchpad>/topic_dry/labels_partial.csv --key <scratchpad>/topic_dry/fake/bsky_label_key.csv --topup-labels <scratchpad>/topic_dry/fake/topup_labels.csv --topup-key <scratchpad>/topic_dry/fake/bsky_label_key_topup.csv --scores data/processed/topic/post_scores.parquet --out <scratchpad>/topic_dry/eval_partial --allow-partial
+PRELIMINARY: labelling not finished
+Topic filter threshold (TOP-E-01, docs/topic_filter.md section 2)
+labels: <scratchpad>/topic_dry/labels_partial.csv
+sampled posts: 400, with a topic label: 200; event: 109, general: 46, other: 37, unsure: 8
+positive class: other; negative: event or general; unsure left out; posts without text (no score) reported separately
+posts used: 186 (half A: 81, half B: 105); labelled other with a score: 35 (protocol: at least 40)
+sampled posts missing in the scores file: 0
+
+choose on A, measure on B:
+  chosen on A: score_max < 0.0157 (weighted F1 0.324 on 81 posts; best per score: score_max 0.324 at 0.0157, score_mean 0.273 at 0.0247)
+  measured on B (105 posts), weighted, 95% bootstrap interval (2000 resamples within cells, seed 20261211):
+    precision  0.231  [0.091, 0.404]
+    recall     0.596  [0.305, 0.869]
+    f1         0.333  [0.142, 0.518]
+    unweighted counts: tp 13, fp 43, fn 10, tn 39
+
+choose on B, measure on A:
+  chosen on B: score_max < 0.0099 (weighted F1 0.396 on 105 posts; best per score: score_max 0.396 at 0.0099, score_mean 0.340 at 0.0158)
+  measured on A (81 posts), weighted, 95% bootstrap interval (2000 resamples within cells, seed 20261211):
+    precision  0.095  [0.012, 0.215]
+    recall     0.186  [0.023, 0.490]
+    f1         0.126  [0.016, 0.270]
+    unweighted counts: tp 4, fp 24, fn 8, tn 45
+
+threshold to use (chosen the same way on A and B together):
+  score_max < 0.0100 (weighted F1 0.356 on 186 posts; best per score: score_max 0.356 at 0.0100, score_mean 0.297 at 0.0281)
+  expected quality = mean of the two held-out results: precision 0.163, recall 0.391, f1 0.230
+  on all labelled posts (in-sample, optimistic): precision 0.275, recall 0.506, f1 0.356
+  all posts of the period below the threshold: 414,332 of 1,325,165 posts with text (31.3%); posts without text (45,365) are never flagged
+
+reported only (no decision): the exclusion terms (unrelated_candidate) on the same 186 posts, weighted:
+    precision  0.219  [0.000, 0.526]
+    recall     0.032  [0.000, 0.094]
+    f1         0.056  [0.000, 0.156]
+
+per cell, threshold to use (unweighted; tp/fp/fn/tn without unsure and without text):
+  cell                         weight  labelled   event general   other  unsure no text flagged   tp   fp   fn   tn
+  10-99 | quake_tsunami         718.9    24/50       14       6       4       0       0      11    2    9    2   11
+  10-99 | rest                 3423.3    26/50       18       5       3       0       4       4    1    3    2   17
+  100-999 | quake_tsunami       398.8    22/50       10       5       6       1       1       7    3    4    3   11
+  100-999 | rest               2227.2    24/50       11       4       7       2       4       5    1    4    5   10
+  1000+ | quake_tsunami        2694.1    30/50       14       7       7       2       0      10    4    6    3   15
+  1000+ | rest                10264.2    26/50       14       7       4       1       0       6    3    3    1   18
+  <10 | quake_tsunami          1927.0    28/50       15       8       3       2       0      19    2   17    1    6
+  <10 | rest                   5757.1    20/50       13       4       3       0       1       6    0    6    2   11
+
+posts without text (no score): 10; labels: event 4, general 0, other 2, unsure 1
+
+written: <scratchpad>/topic_dry\eval_partial\topic_filter_eval.json, <scratchpad>/topic_dry\eval_partial\topic_filter_eval.txt
+exit code 0, 2 s
+
+=== 3. random labels (other 15%, unrelated to the scores)
+$ .venv/Scripts/python.exe scripts/eval_topic_filter.py --labels <scratchpad>/topic_dry/labels_random.csv --key <scratchpad>/topic_dry/fake/bsky_label_key.csv --topup-labels <scratchpad>/topic_dry/fake/topup_labels.csv --topup-key <scratchpad>/topic_dry/fake/bsky_label_key_topup.csv --scores data/processed/topic/post_scores.parquet --out <scratchpad>/topic_dry/eval_random
+Topic filter threshold (TOP-E-01, docs/topic_filter.md section 2)
+labels: <scratchpad>/topic_dry/labels_random.csv
+sampled posts: 400, with a topic label: 400; event: 218, general: 100, other: 61, unsure: 21
+positive class: other; negative: event or general; unsure left out; posts without text (no score) reported separately
+posts used: 370 (half A: 179, half B: 191); labelled other with a score: 60 (protocol: at least 40)
+sampled posts missing in the scores file: 0
+
+choose on A, measure on B:
+  chosen on A: score_mean < 0.0256 (weighted F1 0.298 on 179 posts; best per score: score_max 0.283 at 0.0187, score_mean 0.298 at 0.0256)
+  measured on B (191 posts), weighted, 95% bootstrap interval (2000 resamples within cells, seed 20261211):
+    precision  0.107  [0.053, 0.176]
+    recall     0.779  [0.510, 1.000]
+    f1         0.189  [0.098, 0.292]
+    unweighted counts: tp 23, fp 145, fn 3, tn 20
+
+choose on B, measure on A:
+  chosen on B: score_max < 0.0180 (weighted F1 0.276 on 191 posts; best per score: score_max 0.276 at 0.0180, score_mean 0.217 at 0.0223)
+  measured on A (179 posts), weighted, 95% bootstrap interval (2000 resamples within cells, seed 20261211):
+    precision  0.145  [0.065, 0.239]
+    recall     0.514  [0.279, 0.765]
+    f1         0.226  [0.109, 0.351]
+    unweighted counts: tp 18, fp 91, fn 16, tn 54
+
+threshold to use (chosen the same way on A and B together):
+  score_max < 0.0186 (weighted F1 0.275 on 370 posts; best per score: score_max 0.275 at 0.0186, score_mean 0.256 at 0.0224)
+  expected quality = mean of the two held-out results: precision 0.126, recall 0.646, f1 0.208
+  on all labelled posts (in-sample, optimistic): precision 0.168, recall 0.753, f1 0.275
+  all posts of the period below the threshold: 729,698 of 1,325,165 posts with text (55.1%); posts without text (45,365) are never flagged
+
+reported only (no decision): the exclusion terms (unrelated_candidate) on the same 370 posts, weighted:
+    precision  0.090  [0.000, 0.237]
+    recall     0.011  [0.000, 0.029]
+    f1         0.019  [0.000, 0.049]
+
+per cell, threshold to use (unweighted; tp/fp/fn/tn without unsure and without text):
+  cell                         weight  labelled   event general   other  unsure no text flagged   tp   fp   fn   tn
+  10-99 | quake_tsunami         718.9    50/50       28      11       8       3       0      33    6   27    2   12
+  10-99 | rest                 3423.3    50/50       26      13       7       4       4      19    3   16    3   21
+  100-999 | quake_tsunami       398.8    50/50       21      10      15       4       1      28    8   20    7   10
+  100-999 | rest               2227.2    50/50       21      18       8       3       4      25    5   20    3   15
+  1000+ | quake_tsunami        2694.1    50/50       30      12       7       1       0      42    6   36    1    6
+  1000+ | rest                10264.2    50/50       28      12       7       3       0      26    6   20    1   20
+  <10 | quake_tsunami          1927.0    50/50       34       8       6       2       0      36    5   31    1   11
+  <10 | rest                   5757.1    50/50       30      16       3       1       1      27    2   25    1   20
+
+posts without text (no score): 10; labels: event 6, general 2, other 1, unsure 1
+
+written: <scratchpad>/topic_dry\eval_random\topic_filter_eval.json, <scratchpad>/topic_dry\eval_random\topic_filter_eval.txt
+exit code 0, 2 s
+
+=== 4. made-up labels that follow score_max (other: 80% below score_max 0.0, 2% above)
+$ .venv/Scripts/python.exe scripts/eval_topic_filter.py --labels <scratchpad>/topic_dry/labels_score.csv --key <scratchpad>/topic_dry/fake/bsky_label_key.csv --topup-labels <scratchpad>/topic_dry/fake/topup_labels.csv --topup-key <scratchpad>/topic_dry/fake/bsky_label_key_topup.csv --scores data/processed/topic/post_scores.parquet --out <scratchpad>/topic_dry/eval_score
+Topic filter threshold (TOP-E-01, docs/topic_filter.md section 2)
+labels: <scratchpad>/topic_dry/labels_score.csv
+sampled posts: 400, with a topic label: 400; event: 157, general: 80, other: 71, unsure: 92
+positive class: other; negative: event or general; unsure left out; posts without text (no score) reported separately
+posts used: 299 (half A: 147, half B: 152); labelled other with a score: 69 (protocol: at least 40)
+sampled posts missing in the scores file: 0
+
+choose on A, measure on B:
+  chosen on A: score_max < -0.0007 (weighted F1 0.941 on 147 posts; best per score: score_max 0.941 at -0.0007, score_mean 0.579 at 0.0043)
+  measured on B (152 posts), weighted, 95% bootstrap interval (2000 resamples within cells, seed 20261211):
+    precision  0.855  [0.686, 0.982]
+    recall     0.779  [0.562, 0.963]
+    f1         0.815  [0.663, 0.938]
+    unweighted counts: tp 35, fp 6, fn 6, tn 105
+
+choose on B, measure on A:
+  chosen on B: score_max < -0.0002 (weighted F1 0.832 on 152 posts; best per score: score_max 0.832 at -0.0002, score_mean 0.568 at 0.0126)
+  measured on A (147 posts), weighted, 95% bootstrap interval (2000 resamples within cells, seed 20261211):
+    precision  0.879  [0.738, 0.984]
+    recall     1.000  [1.000, 1.000]
+    f1         0.935  [0.849, 0.992]
+    unweighted counts: tp 28, fp 5, fn 0, tn 114
+
+threshold to use (chosen the same way on A and B together):
+  score_max < -0.0002 (weighted F1 0.870 on 299 posts; best per score: score_max 0.870 at -0.0002, score_mean 0.550 at 0.0126)
+  expected quality = mean of the two held-out results: precision 0.867, recall 0.890, f1 0.875
+  on all labelled posts (in-sample, optimistic): precision 0.867, recall 0.873, f1 0.870
+  all posts of the period below the threshold: 183,098 of 1,325,165 posts with text (13.8%); posts without text (45,365) are never flagged
+
+reported only (no decision): the exclusion terms (unrelated_candidate) on the same 299 posts, weighted:
+    precision  0.834  [0.626, 0.962]
+    recall     0.110  [0.046, 0.194]
+    f1         0.194  [0.086, 0.320]
+
+per cell, threshold to use (unweighted; tp/fp/fn/tn without unsure and without text):
+  cell                         weight  labelled   event general   other  unsure no text flagged   tp   fp   fn   tn
+  10-99 | quake_tsunami         718.9    50/50       14       9      16      11       0      18   15    3    1   20
+  10-99 | rest                 3423.3    50/50       24       9       3      14       4       4    2    2    0   29
+  100-999 | quake_tsunami       398.8    50/50       21       8      12       9       1      15   12    3    0   25
+  100-999 | rest               2227.2    50/50       19      11       7      13       4       7    6    1    1   25
+  1000+ | quake_tsunami        2694.1    50/50       23      10       1      16       0       1    1    0    0   33
+  1000+ | rest                10264.2    50/50       19      15       4      12       0       3    3    0    1   34
+  <10 | quake_tsunami          1927.0    50/50       12       8      23       7       0      24   23    1    0   19
+  <10 | rest                   5757.1    50/50       25      10       5      10       1       4    3    1    1   34
+
+posts without text (no score): 10; labels: event 4, general 3, other 2, unsure 1
+
+written: <scratchpad>/topic_dry\eval_score\topic_filter_eval.json, <scratchpad>/topic_dry\eval_score\topic_filter_eval.txt
+exit code 0, 1 s
+
+=== 5a. fewer than 40 other: refused, asks for the top-up
+$ .venv/Scripts/python.exe scripts/eval_topic_filter.py --labels <scratchpad>/topic_dry/labels_few.csv --key <scratchpad>/topic_dry/fake/bsky_label_key.csv --topup-labels <scratchpad>/topic_dry/fake/topup_labels.csv --topup-key <scratchpad>/topic_dry/fake/bsky_label_key_topup.csv --scores data/processed/topic/post_scores.parquet --out <scratchpad>/topic_dry/eval_few
+Only 35 posts with text are labelled other; the protocol (docs/topic_filter.md, section 2) labels 100 more posts before choosing (at least 40 needed). Draw them:  python scripts/make_label_sample.py --top-up  then fill the column topic in data/processed/labels/bsky_label_sample_topup.csv and run this again. --allow-partial shows preliminary numbers now.
+exit code 2, 1 s
+
+=== 5b. top-up drawn (100 posts, 2 cells)
+$ .venv/Scripts/python.exe scripts/make_label_sample.py --top-up --seed 777 --out <scratchpad>/topic_dry/fake
+population: 1,370,530 posts of 223,461 authors
+cell                           posts  drawn  authors   weight
+10-99 | quake_tsunami         35,945     50       49      359
+<10 | quake_tsunami           96,348     50       50      963
+empty post text: 0, posts without another post of the author: 19
+written: <scratchpad>/topic_dry\fake\bsky_label_sample_topup.csv
+         <scratchpad>/topic_dry\fake\bsky_label_key_topup.csv
+exit code 0, 5 s
+
+=== 5c. top-up refuses to overwrite
+$ .venv/Scripts/python.exe scripts/make_label_sample.py --top-up --seed 777 --out <scratchpad>/topic_dry/fake
+<scratchpad>/topic_dry\fake\bsky_label_sample_topup.csv or <scratchpad>/topic_dry\fake\bsky_label_key_topup.csv already exists; use --force to overwrite it (labels in it are lost)
+exit code 1, 0 s
+
+=== 5d. sample + top-up evaluated together
+$ .venv/Scripts/python.exe scripts/eval_topic_filter.py --labels <scratchpad>/topic_dry/labels_few.csv --key <scratchpad>/topic_dry/fake/bsky_label_key.csv --topup-labels <scratchpad>/topic_dry/fake/topup_labels.csv --topup-key <scratchpad>/topic_dry/fake/bsky_label_key_topup.csv --scores data/processed/topic/post_scores.parquet --out <scratchpad>/topic_dry/eval_few
+Topic filter threshold (TOP-E-01, docs/topic_filter.md section 2)
+labels: <scratchpad>/topic_dry/labels_few.csv + <scratchpad>/topic_dry/fake/topup_labels.csv
+sampled posts: 500, with a topic label: 500; event: 264, general: 149, other: 56, unsure: 31
+positive class: other; negative: event or general; unsure left out; posts without text (no score) reported separately
+posts used: 459 (half A: 231, half B: 228); labelled other with a score: 55 (protocol: at least 40)
+sampled posts missing in the scores file: 0
+
+choose on A, measure on B:
+  chosen on A: score_mean < 0.0160 (weighted F1 0.192 on 231 posts; best per score: score_max 0.187 at 0.0157, score_mean 0.192 at 0.0160)
+  measured on B (228 posts), weighted, 95% bootstrap interval (2000 resamples within cells, seed 20261211):
+    precision  0.130  [0.066, 0.214]
+    recall     0.564  [0.305, 0.857]
+    f1         0.211  [0.112, 0.326]
+    unweighted counts: tp 19, fp 108, fn 8, tn 93
+
+choose on B, measure on A:
+  chosen on B: score_mean < 0.0158 (weighted F1 0.212 on 228 posts; best per score: score_max 0.169 at 0.0271, score_mean 0.212 at 0.0158)
+  measured on A (231 posts), weighted, 95% bootstrap interval (2000 resamples within cells, seed 20261211):
+    precision  0.113  [0.044, 0.206]
+    recall     0.375  [0.160, 0.725]
+    f1         0.174  [0.071, 0.299]
+    unweighted counts: tp 19, fp 99, fn 9, tn 104
+
+threshold to use (chosen the same way on A and B together):
+  score_mean < 0.0160 (weighted F1 0.202 on 459 posts; best per score: score_max 0.171 at 0.0734, score_mean 0.202 at 0.0160)
+  expected quality = mean of the two held-out results: precision 0.122, recall 0.470, f1 0.193
+  on all labelled posts (in-sample, optimistic): precision 0.127, recall 0.485, f1 0.202
+  all posts of the period below the threshold: 486,188 of 1,325,165 posts with text (36.7%); posts without text (45,365) are never flagged
+
+reported only (no decision): the exclusion terms (unrelated_candidate) on the same 459 posts, weighted:
+    precision  0.158  [0.023, 0.344]
+    recall     0.022  [0.003, 0.055]
+    f1         0.039  [0.005, 0.093]
+
+per cell, threshold to use (unweighted; tp/fp/fn/tn without unsure and without text):
+  cell                         weight  labelled   event general   other  unsure no text flagged   tp   fp   fn   tn
+  10-99 | quake_tsunami         359.4   100/100      49      33      14       4       0      62   10   52    4   30
+  10-99 | rest                 3423.3    50/50       26      14       6       4       4      18    2   16    3   21
+  100-999 | quake_tsunami       398.8    50/50       27      15       7       1       1      28    6   22    1   19
+  100-999 | rest               2227.2    50/50       27      17       4       2       4      13    1   12    3   28
+  1000+ | quake_tsunami        2694.1    50/50       25      18       5       2       0      26    5   21    0   22
+  1000+ | rest                10264.2    50/50       29      15       4       2       0       6    0    6    4   38
+  <10 | quake_tsunami           963.5   100/100      53      22      13      12       0      71   12   59    1   16
+  <10 | rest                   5757.1    50/50       28      15       3       4       1      22    3   19    0   23
+
+posts without text (no score): 10; labels: event 7, general 2, other 1, unsure 0
+
+written: <scratchpad>/topic_dry\eval_few\topic_filter_eval.json, <scratchpad>/topic_dry\eval_few\topic_filter_eval.txt
+exit code 0, 1 s
