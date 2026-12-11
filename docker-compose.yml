@@ -281,10 +281,13 @@ services:
       AIRFLOW__SCHEDULER__DAG_DIR_LIST_INTERVAL: "30"
       AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-seismic}
       NIFI_API: http://nifi:8080/nifi-api # used by scripts/nifi_replay_flow.py
+    # The pid files of the last container stay in the airflow_home volume; one can name a live process of
+    # the new container, and then the webserver does not start ("Already running on PID ..."): remove them.
     command:
       - bash
       - -c
       - |
+        rm -f /opt/airflow/airflow-*.pid &&
         airflow db migrate &&
         (airflow users create --username admin --password "$$AIRFLOW_ADMIN_PASSWORD" \
           --firstname Seismic --lastname Admin --role Admin --email admin@example.com || true) &&
@@ -305,6 +308,22 @@ services:
       timeout: 5s
       retries: 30
       start_period: 60s
+
+  # ---------- Tests: only for `python scripts/run_spark_tests.py` (docker compose run) ----------
+  # A service of its own, so the test container never answers to the name "spark-master" and a
+  # running Spark job cannot connect to it by mistake. Same image as Airflow (Spark, Java, Python 3.8
+  # and the libraries the replay runs with). No cluster config: the tests use local Spark, as in CI.
+  spark-tests:
+    build: ./docker/airflow
+    image: seismic-airflow:2.10.5
+    profiles: ["tests"]
+    working_dir: /opt/app
+    volumes:
+      - ./src:/opt/app/src:ro
+      - ./scripts:/opt/app/scripts:ro
+      - ./tests:/opt/app/tests:ro
+      - ./pyproject.toml:/opt/app/pyproject.toml:ro
+      - ./data:/opt/app/data:ro
 
 volumes:
   postgres_data:

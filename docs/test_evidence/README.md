@@ -11,5 +11,6 @@ IDs and how to run everything: [docs/testing.md](../testing.md).
 | [bluesky_features/](bluesky_features/README.md) | Bluesky features per earthquake: tests (also stream vs batch), Spark job, Hive table |
 | [replay/](replay/README.md) | Replay of a simulated week (speed layer, batch layer, Airflow): tests, one simulated day, the demo week |
 | [team/](team/README.md) | history (USGS, GDELT), coverage labels, streaming vs batch |
+| [tests_service/](tests_service/README.md) | the test container as its own service: all tests, and tests next to a running replay DAG |
 
 Each log starts with the test cases it covers, the command, the run time and the exit code.

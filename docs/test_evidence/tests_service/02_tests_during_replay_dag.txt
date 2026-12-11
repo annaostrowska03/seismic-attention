@@ -1,0 +1,245 @@
+Test cases: TST-I-02 (tests next to a running replay DAG; spark-master stays the real master)
+Command:    airflow dags trigger seismic_replay_aomori_day; meanwhile python scripts/run_spark_tests.py -q -rs
+            (up to 3 times in a row) and, every ~5 s, getent ahosts spark-master in the airflow container
+Run at:     2026-12-11 09:35:04 (local time), 430 s
+Exit code:  0 (DAG run and all test runs succeeded: True)
+------------------------------------------------------------------------
+== timeline (local time): what spark-master resolves to in the airflow container, the DAG,
+   and the test container with its network aliases
+09:35:04  real master container seismic-attention-spark-master-1: 172.18.0.8 aliases=[seismic-attention-spark-master-1 spark-master]
+09:35:04  spark-master seen from the airflow container before the run: 172.18.0.8
+09:35:09  DAG seismic_replay_aomori_day triggered (exit 0)
+09:35:09  test run 1 started (python scripts/run_spark_tests.py -q -rs)
+09:35:11  spark-master -> 172.18.0.8 | DAG: running, running ['reset'] | no test container
+09:35:19  spark-master -> 172.18.0.8 | DAG: running, running ['batch_init'] | seismic-attention-spark-tests-run-d8c933325a8f: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d8c933325a8f]
+09:35:26  spark-master -> 172.18.0.8 | DAG: running, running ['batch_init'] | seismic-attention-spark-tests-run-d8c933325a8f: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d8c933325a8f]
+09:35:33  spark-master -> 172.18.0.8 | DAG: running, running ['batch_init'] | seismic-attention-spark-tests-run-d8c933325a8f: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d8c933325a8f]
+09:35:40  spark-master -> 172.18.0.8 | DAG: running, running ['batch_init'] | seismic-attention-spark-tests-run-d8c933325a8f: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d8c933325a8f]
+09:35:47  spark-master -> 172.18.0.8 | DAG: running, running - | seismic-attention-spark-tests-run-d8c933325a8f: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d8c933325a8f]
+09:35:55  spark-master -> 172.18.0.8 | DAG: running, running ['start_stream'] | seismic-attention-spark-tests-run-d8c933325a8f: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d8c933325a8f]
+09:36:02  spark-master -> 172.18.0.8 | DAG: running, running - | seismic-attention-spark-tests-run-d8c933325a8f: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d8c933325a8f]
+09:36:09  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d8c933325a8f: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d8c933325a8f]
+09:36:17  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d8c933325a8f: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d8c933325a8f]
+09:36:24  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d8c933325a8f: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d8c933325a8f]
+09:36:31  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d8c933325a8f: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d8c933325a8f]
+09:36:38  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d8c933325a8f: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d8c933325a8f]
+09:36:45  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d8c933325a8f: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d8c933325a8f]
+09:36:52  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d8c933325a8f: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d8c933325a8f]
+09:36:59  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d8c933325a8f: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d8c933325a8f]
+09:37:06  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d8c933325a8f: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d8c933325a8f]
+09:37:13  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d8c933325a8f: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d8c933325a8f]
+09:37:20  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d8c933325a8f: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d8c933325a8f]
+09:37:27  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d8c933325a8f: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d8c933325a8f]
+09:37:32  test run 1 ended: exit 0, 152 passed, 0 failed (dots in the progress line) + 1 skipped module (SKIPPED line)
+09:37:35  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | no test container
+09:37:40  test run 2 started (python scripts/run_spark_tests.py -q -rs)
+09:37:42  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | no test container
+09:37:49  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d19b09d7bb49: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d19b09d7bb49]
+09:37:56  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d19b09d7bb49: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d19b09d7bb49]
+09:38:04  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d19b09d7bb49: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d19b09d7bb49]
+09:38:11  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d19b09d7bb49: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d19b09d7bb49]
+09:38:18  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d19b09d7bb49: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d19b09d7bb49]
+09:38:25  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d19b09d7bb49: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d19b09d7bb49]
+09:38:32  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d19b09d7bb49: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d19b09d7bb49]
+09:38:39  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d19b09d7bb49: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d19b09d7bb49]
+09:38:46  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d19b09d7bb49: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d19b09d7bb49]
+09:38:53  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d19b09d7bb49: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d19b09d7bb49]
+09:39:00  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d19b09d7bb49: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d19b09d7bb49]
+09:39:07  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d19b09d7bb49: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d19b09d7bb49]
+09:39:14  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d19b09d7bb49: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d19b09d7bb49]
+09:39:21  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d19b09d7bb49: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d19b09d7bb49]
+09:39:28  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d19b09d7bb49: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d19b09d7bb49]
+09:39:36  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d19b09d7bb49: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d19b09d7bb49]
+09:39:43  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | seismic-attention-spark-tests-run-d19b09d7bb49: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-d19b09d7bb49]
+09:39:48  test run 2 ended: exit 0, 152 passed, 0 failed (dots in the progress line) + 1 skipped module (SKIPPED line)
+09:39:50  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | no test container
+09:39:55  test run 3 started (python scripts/run_spark_tests.py -q -rs)
+09:39:58  spark-master -> 172.18.0.8 | DAG: running, running ['day_1'] | no test container
+09:40:05  spark-master -> 172.18.0.8 | DAG: running, running - | seismic-attention-spark-tests-run-4d7573e669ed: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-4d7573e669ed]
+09:40:12  spark-master -> 172.18.0.8 | DAG: running, running - | seismic-attention-spark-tests-run-4d7573e669ed: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-4d7573e669ed]
+09:40:19  spark-master -> 172.18.0.8 | DAG: running, running ['compare'] | seismic-attention-spark-tests-run-4d7573e669ed: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-4d7573e669ed]
+09:40:26  spark-master -> 172.18.0.8 | DAG: running, running ['compare'] | seismic-attention-spark-tests-run-4d7573e669ed: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-4d7573e669ed]
+09:40:34  spark-master -> 172.18.0.8 | DAG: running, running ['compare'] | seismic-attention-spark-tests-run-4d7573e669ed: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-4d7573e669ed]
+09:40:41  spark-master -> 172.18.0.8 | DAG: running, running - | seismic-attention-spark-tests-run-4d7573e669ed: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-4d7573e669ed]
+09:40:48  spark-master -> 172.18.0.8 | DAG: success, running - | seismic-attention-spark-tests-run-4d7573e669ed: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-4d7573e669ed]
+09:40:55  spark-master -> 172.18.0.8 | DAG: success, running - | seismic-attention-spark-tests-run-4d7573e669ed: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-4d7573e669ed]
+09:41:02  spark-master -> 172.18.0.8 | DAG: success, running - | seismic-attention-spark-tests-run-4d7573e669ed: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-4d7573e669ed]
+09:41:08  spark-master -> 172.18.0.8 | DAG: success, running - | seismic-attention-spark-tests-run-4d7573e669ed: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-4d7573e669ed]
+09:41:16  spark-master -> 172.18.0.8 | DAG: success, running - | seismic-attention-spark-tests-run-4d7573e669ed: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-4d7573e669ed]
+09:41:22  spark-master -> 172.18.0.8 | DAG: success, running - | seismic-attention-spark-tests-run-4d7573e669ed: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-4d7573e669ed]
+09:41:30  spark-master -> 172.18.0.8 | DAG: success, running - | seismic-attention-spark-tests-run-4d7573e669ed: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-4d7573e669ed]
+09:41:36  spark-master -> 172.18.0.8 | DAG: success, running - | seismic-attention-spark-tests-run-4d7573e669ed: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-4d7573e669ed]
+09:41:43  spark-master -> 172.18.0.8 | DAG: success, running - | seismic-attention-spark-tests-run-4d7573e669ed: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-4d7573e669ed]
+09:41:50  spark-master -> 172.18.0.8 | DAG: success, running - | seismic-attention-spark-tests-run-4d7573e669ed: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-4d7573e669ed]
+09:41:57  spark-master -> 172.18.0.8 | DAG: success, running - | seismic-attention-spark-tests-run-4d7573e669ed: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-4d7573e669ed]
+09:42:05  spark-master -> 172.18.0.8 | DAG: success, running - | seismic-attention-spark-tests-run-4d7573e669ed: 172.18.0.12 aliases=[seismic-attention-spark-tests-run-4d7573e669ed]
+09:42:10  test run 3 ended: exit 0, 152 passed, 0 failed (dots in the progress line) + 1 skipped module (SKIPPED line)
+09:42:12  spark-master -> 172.18.0.8 | DAG: success, running - | no test container
+------------------------------------------------------------------------
+== test runs
+run 1: exit 0, 152 passed, 0 failed (dots in the progress line) + 1 skipped module (SKIPPED line)
+run 2: exit 0, 152 passed, 0 failed (dots in the progress line) + 1 skipped module (SKIPPED line)
+run 3: exit 0, 152 passed, 0 failed (dots in the progress line) + 1 skipped module (SKIPPED line)
+------------------------------------------------------------------------
+Note: the runner already passes -q and the command adds -q -rs, so pytest printed only progress
+characters (. = passed) and the skip reason; the counts above are taken from them.
+The one skip is tests/test_topic_filter.py (numpy is not in the image yet).
+------------------------------------------------------------------------
+== Airflow task instances (state, start, duration)
+DAG seismic_replay_aomori_day, run manual__2026-12-11T08:35:08+00:00: success
+started 2026-12-11 08:35:09 UTC, ended 2026-12-11 08:40:41 UTC
+total 5.5 min
+task           state     start (UTC)  seconds
+reset          success   08:35:10         1
+batch_init     success   08:35:14        31
+start_stream   success   08:35:47        10
+preload        success   08:35:59         1
+day_1          success   08:36:02       240
+finish         success   08:40:05         5
+compare        success   08:40:13        27
+------------------------------------------------------------------------
+== output of test run 1
+Image seismic-airflow:2.10.5 Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 642B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.20kB done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/apache/spark:3.5.3-python3
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [1/3] FROM docker.io/apache/spark:3.5.3-python3@sha256:d0f5d63bfbbffdbec08debb4911554ba671a2fa7398374db8db314d80328f576
+#5 resolve docker.io/apache/spark:3.5.3-python3@sha256:d0f5d63bfbbffdbec08debb4911554ba671a2fa7398374db8db314d80328f576 0.0s done
+#5 DONE 0.0s
+
+#6 [2/3] RUN python3 -m pip install --no-cache-dir --upgrade "pip<25.1"  && python3 -m pip install --no-cache-dir "apache-airflow==2.10.5" confluent-kafka       --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-2.10.5/constraints-3.8.txt"
+#6 CACHED
+
+#7 [3/3] WORKDIR /opt/airflow
+#7 CACHED
+
+#8 exporting to image
+#8 exporting layers done
+#8 exporting manifest sha256:0efc79dd269fa4c049bd3db3f72295a582f921d2fbdeda75c9b79318c81474e0 done
+#8 exporting config sha256:f8bf8858d8392f2a26b85b09b93af051c15e30ffc575f08c2bc306303eda5a1c done
+#8 exporting attestation manifest sha256:11524ca2796f6b4d21687c04220f0bf8b7595084943d432e28408a658081d6d8 0.0s done
+#8 exporting manifest list sha256:9b2f87759f3333e8d3deaa1d3e37056beb4c037dfc463139f33da1187b368043 0.0s done
+#8 naming to docker.io/library/seismic-airflow:2.10.5 done
+#8 unpacking to docker.io/library/seismic-airflow:2.10.5 done
+#8 DONE 0.1s
+
+#9 resolving provenance for metadata file
+#9 DONE 0.0s
+ Image seismic-airflow:2.10.5 Built 
+ Container seismic-attention-spark-tests-run-d8c933325a8f Creating 
+ Container seismic-attention-spark-tests-run-d8c933325a8f Created 
+........................................................................ [ 47%]
+........................................................................ [ 94%]
+........                                                                 [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_topic_filter.py:7: could not import 'numpy': No module named 'numpy'
+------------------------------------------------------------------------
+== output of test run 2
+Image seismic-airflow:2.10.5 Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 642B 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.20kB done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/apache/spark:3.5.3-python3
+#3 DONE 0.1s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [1/3] FROM docker.io/apache/spark:3.5.3-python3@sha256:d0f5d63bfbbffdbec08debb4911554ba671a2fa7398374db8db314d80328f576
+#5 resolve docker.io/apache/spark:3.5.3-python3@sha256:d0f5d63bfbbffdbec08debb4911554ba671a2fa7398374db8db314d80328f576 0.0s done
+#5 DONE 0.0s
+
+#6 [2/3] RUN python3 -m pip install --no-cache-dir --upgrade "pip<25.1"  && python3 -m pip install --no-cache-dir "apache-airflow==2.10.5" confluent-kafka       --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-2.10.5/constraints-3.8.txt"
+#6 CACHED
+
+#7 [3/3] WORKDIR /opt/airflow
+#7 CACHED
+
+#8 exporting to image
+#8 exporting layers done
+#8 exporting manifest sha256:0efc79dd269fa4c049bd3db3f72295a582f921d2fbdeda75c9b79318c81474e0 done
+#8 exporting config sha256:f8bf8858d8392f2a26b85b09b93af051c15e30ffc575f08c2bc306303eda5a1c done
+#8 exporting attestation manifest sha256:b26719ec5603279b51d0b26a7ab62d12dac121d8fc48b5d02324652436398329 0.0s done
+#8 exporting manifest list sha256:c444bd7bf626bd1470b5ec1b4a18c3b23b6bd7b583d84e957cf0c188ee0c031d 0.0s done
+#8 naming to docker.io/library/seismic-airflow:2.10.5
+#8 naming to docker.io/library/seismic-airflow:2.10.5 done
+#8 unpacking to docker.io/library/seismic-airflow:2.10.5 done
+#8 DONE 0.1s
+
+#9 resolving provenance for metadata file
+#9 DONE 0.0s
+ Image seismic-airflow:2.10.5 Built 
+ Container seismic-attention-spark-tests-run-d19b09d7bb49 Creating 
+ Container seismic-attention-spark-tests-run-d19b09d7bb49 Created 
+........................................................................ [ 47%]
+........................................................................ [ 94%]
+........                                                                 [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_topic_filter.py:7: could not import 'numpy': No module named 'numpy'
+------------------------------------------------------------------------
+== output of test run 3
+Image seismic-airflow:2.10.5 Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 642B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.20kB done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/apache/spark:3.5.3-python3
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [1/3] FROM docker.io/apache/spark:3.5.3-python3@sha256:d0f5d63bfbbffdbec08debb4911554ba671a2fa7398374db8db314d80328f576
+#5 resolve docker.io/apache/spark:3.5.3-python3@sha256:d0f5d63bfbbffdbec08debb4911554ba671a2fa7398374db8db314d80328f576 0.0s done
+#5 DONE 0.0s
+
+#6 [2/3] RUN python3 -m pip install --no-cache-dir --upgrade "pip<25.1"  && python3 -m pip install --no-cache-dir "apache-airflow==2.10.5" confluent-kafka       --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-2.10.5/constraints-3.8.txt"
+#6 CACHED
+
+#7 [3/3] WORKDIR /opt/airflow
+#7 CACHED
+
+#8 exporting to image
+#8 exporting layers done
+#8 exporting manifest sha256:0efc79dd269fa4c049bd3db3f72295a582f921d2fbdeda75c9b79318c81474e0 done
+#8 exporting config sha256:f8bf8858d8392f2a26b85b09b93af051c15e30ffc575f08c2bc306303eda5a1c done
+#8 exporting attestation manifest sha256:d6569e643a84f1d38e5b1e117f0f60a8898a01ebb48f586ab705149893c29c99
+#8 exporting attestation manifest sha256:d6569e643a84f1d38e5b1e117f0f60a8898a01ebb48f586ab705149893c29c99 0.0s done
+#8 exporting manifest list sha256:93aac9cc48ea8d25b38517f46e694e720aa5af97776b8e2de70901cc7cc1fee1 0.0s done
+#8 naming to docker.io/library/seismic-airflow:2.10.5 done
+#8 unpacking to docker.io/library/seismic-airflow:2.10.5 done
+#8 DONE 0.1s
+
+#9 resolving provenance for metadata file
+#9 DONE 0.0s
+ Image seismic-airflow:2.10.5 Built 
+ Container seismic-attention-spark-tests-run-4d7573e669ed Creating 
+ Container seismic-attention-spark-tests-run-4d7573e669ed Created 
+........................................................................ [ 47%]
+........................................................................ [ 94%]
+........                                                                 [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_topic_filter.py:7: could not import 'numpy': No module named 'numpy'
