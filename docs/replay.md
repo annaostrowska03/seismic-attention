@@ -48,14 +48,14 @@ What is released, and when:
 
 | Line | Released at | Why |
 |---|---|---|
-| a post (a JSON line with the fields of the raw Bluesky files) | its `indexedAt` | the post becomes visible when Bluesky indexes it; the feature table counts posts the same way |
+| a post (a line of the raw Bluesky daily files, unchanged; copies too) | its `indexedAt` | the post becomes visible when Bluesky indexes it; the feature table counts posts the same way |
 | `{"quake": {...}}` (id, T0, magnitude, place, coordinates) | T0 | see limitation 1 in section 8 |
 | `{"label": {...}}` (id, `covered`) | T0 + 48 h | the media label needs 48 hours of GDELT articles |
 | `{"replay": {"seq", "clock", "wall", "end", ...}}` | last line of every file | "everything up to `clock` is here" |
 
 - **Input** (`spark_replay_batch.py init`, section 4):
-  - `input/posts.tsv`: posts from the curated table (`/curated/bsky/posts`) indexed from 26 h before the
-    start to the end.
+  - `input/posts.tsv`: the lines of the raw daily files (`/raw/bsky`, as NiFi stored them, copies
+    included) of the posts indexed from 26 h before the start to the end.
   - `input/quakes.jsonl`: the earthquakes of the feature table.
   - `input/labels.jsonl`: labels that become known during the replay.
 - **One file per step.** One step is 5 simulated minutes, so at 1 h = 10 s a file comes every 0.83 s.
@@ -105,7 +105,9 @@ Each micro-batch goes to `SpeedLayer.process` (`foreachBatch`):
 
 1. **Parse.** Lines are parsed with the raw post schema plus the `quake`, `label` and `replay` structs.
    Posts get the same flags as in the batch job (`add_flags`: in the period, unrelated posts with the
-   same excluded words). The driver keeps the posts of the last 25 hours (24 h baseline + 15 minutes +
+   same excluded words). **Copies:** the first line of a `uri` is kept; a later one is a repeat, counted
+   and dropped, also after the post has left memory (arrived = repeats + kept, in `stream_summary.json`
+   as `post_lines`). The driver keeps the posts of the last 25 hours (24 h baseline + 15 minutes +
    margin).
 2. **Clock.** The stream's clock is the newest heartbeat whose predecessors (`seq`) have all arrived.
    If a file is late or lost, the clock waits instead of moving past missing data. A lost file is
@@ -244,7 +246,7 @@ docker compose --profile replay exec airflow airflow dags trigger seismic_replay
 
 | DAG | Simulated days | Real time |
 |---|---|---|
-| `seismic_replay_week` | 2025-12-05 .. 12 (8 days) | 44 min (section 7) |
+| `seismic_replay_week` | 2025-12-05 .. 12 (8 days) | 38 min (section 7; 44 min in the first night run) |
 | `seismic_replay_aomori_day` | 2025-12-08 (1 day): a short check | 5 min (author tables of these days already on HDFS; otherwise about 8 min) |
 
 Tasks:
@@ -286,32 +288,39 @@ library for a model) rebuild the image: `docker compose --profile replay up -d -
 4. **Model scores.** Both models, on the replay's earthquakes whose label is known. Every earthquake
    was predicted at T0 + 15, long before its label.
 5. **Hive.** It creates `seismic.replay_predictions` and counts its rows.
+6. **Posts.** The raw lines that arrived in the stream, the repeats it dropped and the posts it kept,
+   against the posts of the batch table indexed in the same hours: the stream must keep exactly as many.
 
 | | One day (2025-12-08) | Demo week (2025-12-05 .. 12) |
 |---|---|---|
-| Released: posts / earthquakes / labels | 22,039 / 31 / 22 | 48,248 / 177 / 167 |
+| Released: post lines (posts) / earthquakes / labels | 30,337 (22,039) / 31 / 22 | 68,026 (48,248) / 177 / 167 |
+| Posts in the stream: arrived / repeats / kept (batch table) | 30,337 / 8,298 / 22,039 (22,039) | 68,026 / 19,778 / 48,248 (48,248) |
 | Earthquakes predicted / expected | 29 / 29 | 177 / 177 |
 | Stream = batch (all model columns) | 29 of 29 | 177 of 177 |
-| Delay, real seconds: median / p90 / max | 7.5 / 14.1 / 15.1 | 6.4 / 8.4 / 10.9 |
-| Delay, simulated minutes: median / p90 | 42.8 / 83.1 | 38.4 / 51.2 |
-| Batch model: AUC / log loss | 0.70 / 0.41 (n = 29) | 0.65 / 0.58 (n = 177) |
-| Online model: AUC / log loss | 0.78 / 0.42 (n = 29) | 0.63 / 0.61 (n = 177) |
-| Model versions: batch / online | 1 / 2 | 8 / 9 |
-| Run time | 4.5 min (+ 4 min init) | 44 min (the whole DAG) |
+| Delay, real seconds: median / p90 / max | 8.9 / 13.9 / 16.1 | 9.5 / 12.9 / 15.9 |
+| Delay, simulated minutes: median / p90 | 51.6 / 82.6 | 54.8 / 76.3 |
+| Batch model (Spark ML): AUC / log loss | 0.70 / 0.41 (n = 29) | 0.65 / 0.58 (n = 177) |
+| Online model (River): AUC / log loss | 0.75 / 0.40 (n = 29) | 0.65 / 0.60 (n = 177) |
+| Model versions on HDFS: batch / online | 1 / 2 | 8 / 9 |
+| Run time (the whole DAG) | 6.0 min | 38 min |
 
-The table is from the night of 10/11.12, with the first placeholder models. One day with the Spark ML
-and River models of section 4 (registry on HDFS): stream = batch 29 of 29, delay 10.2 / 17.7 / 26.3 s,
-batch AUC 0.70, online AUC 0.75 ([evidence 09](test_evidence/replay/09_replay_one_day_dag_models.txt)).
+Runs of 2026-12-11 with the placeholder models of section 4, the registry on HDFS and the raw post lines
+([evidence 10 and 11](test_evidence/replay/README.md)). Every prediction used the batch version valid at
+its T0 + 15 (the week used all 8). The first runs of the night of 10/11.12 (older placeholder models,
+posts from the curated table) gave the same features, 29 of 29 and 177 of 177.
 
 Before the start, init reported for the week:
-- batch v1: 14,043 labels known by 2025-12-05 00:00 (last T0 2025-12-02 23:35), AUC 0.66 on its training labels;
-- online warm start: 14,043 labels learned while predicting 14,460 earthquakes; test-then-train AUC 0.67 overall and 0.61 in the last 90 days.
+- batch v1: 14,043 labels known by 2025-12-05 00:00 (last T0 2025-12-02 23:35), AUC 0.66 on its training
+  labels, fit in 8.3 s;
+- online warm start: 14,043 labels learned while predicting 14,460 earthquakes; test-then-train AUC 0.67
+  overall and 0.60 in the last 90 days.
 
 On 29 or 177 earthquakes the model scores are only a sanity check, not an evaluation of the models.
 
-In the week NiFi delivered one file twice (seq 218: 4 posts and its clock line; the NiFi log shows no
-error at that time). The results are not affected (section 3, point 2); only the stream's counter shows
-48,252 received post lines for 48,248 posts.
+A file that NiFi delivers twice shows up as repeats beyond the copies of the raw files (section 3,
+point 1). In the night run of 10/11.12 that happened once (seq 218: 4 posts and its clock line), without
+any effect on the results. In the runs of 11.12 the stream received exactly the lines the controller
+released.
 
 Figure for the report and the presentation (delay of every prediction of the last run):
 `python scripts/replay_figures.py` → `docs/report/figures/ms3_replay/replay_prediction_delay.png`.
@@ -322,10 +331,12 @@ Figure for the report and the presentation (delay of every prediction of the las
    ones sometimes later. A live system might not know the earthquake at T0 + 15 yet. The live USGS flow
    keeps the first time an event was seen (`ingest_time_utc`); it could set the release time once
    enough of it has been collected.
-2. **Posts come from the curated table** (one row per post), not from the raw daily files. Duplicates in
-   the raw files are not replayed, so the stream sees exactly the posts the batch table saw. A post is
-   released when it was indexed; one indexed after T0 + 15 does not count, in the stream and in the batch
-   alike.
+2. **Copies of posts.** 31% of the 1.37 million posts in `/raw/bsky` have at least one copy (the
+   backfill's time windows overlap). The replay sends the raw lines, copies included: the stream keeps
+   the first copy of a `uri`, the batch table the copy of the earliest daily file. Both keep the same
+   content: no post has copies with a different `indexedAt`, `createdAt` or text (all of `/raw/bsky`,
+   checked on 2026-12-11: 0 of 428,714 posts with copies). A post is released when it was indexed; one
+   indexed after T0 + 15 does not count, in the stream and in the batch alike.
 3. **Bot verdicts change only at midnight.** The author tables are built by the batch layer for each day;
    the speed layer does not update them within a day. The batch table uses the same daily verdicts.
 4. **The delay depends on the replay speed** (section 5). A micro-batch with earthquakes runs a few small
@@ -345,11 +356,12 @@ Evidence: [docs/test_evidence/replay/](test_evidence/replay/README.md).
 |---|---|---|---|---|
 | REP-F-01 | The controller releases data at the right simulated time | `tests/test_replay_controller.py` (5 tests) | posts by `indexedAt`, earthquakes at T0, labels at T0 + 48 h; time windows open on the left; preload of 26 h without labels; one heartbeat per file, last; the clock stops at the end; files written at the replay speed; reset refuses other folders | passed (host and Spark container) |
 | REP-F-02 | Models in the replay: test-then-train, registry, the LightGBM path | `tests/test_replay_models.py` (6 tests) | metrics correct on hand-made rows; a label is used only after it arrives; the version valid at a time is chosen and every format survives saving; the LightGBM format trains, predicts and round-trips; `eda_t60_*` inputs are refused | passed (host and Spark container) |
-| REP-F-03 | The speed layer gives the batch features and correct predictions | `tests/test_replay_speed.py` (2 tests; Spark: preload, files in a wrong order, registry on a Hadoop file system) | features equal to the batch table for every earthquake; predicted once, not before T0 + 15; the batch version (Spark ML) chosen by `valid_from`; the online model (River) learns every label in time order; an earthquake computed late still gets the bot verdicts of its whole baseline | passed (Spark container) |
+| REP-F-03 | The speed layer gives the batch features and correct predictions | `tests/test_replay_speed.py` (2 tests; Spark: preload, files in a wrong order, registry on a Hadoop file system) | features equal to the batch table for every earthquake; predicted once, not before T0 + 15; the batch version (Spark ML) chosen by `valid_from`; the online model (River) learns every label in time order; an earthquake computed late still gets the bot verdicts of its whole baseline; copies of posts (in a file, or a file delivered again) are counted and dropped, one post per uri kept | passed (Spark container) |
 | REP-F-04 | The model contract: what the batch and online models must meet | `tests/test_model_contract.py` (7 tests), `tests/test_model_contract_spark.py` (6 tests); in CI all tests also in the job `pytest-python38` | inputs known at T0 + 15 (no `eda_t60_*`); one probability per earthquake; batch fit on 15,000 earthquakes ≤ 180 s; online 15,000 steps ≤ 60 s and one prediction ≤ 20 ms; both models survive the registry; the code runs on Python 3.8 | passed (host, Spark container, Python 3.8 image) |
-| REP-I-01 | One simulated day through NiFi → Kafka → Spark | the steps of section 6 for 2025-12-08, by hand and as the DAG `seismic_replay_aomori_day` | every step exits 0; the stream ends on the last line | passed by hand (288 files in 240 s, 29 predictions) and as the DAG `seismic_replay_aomori_day` (7 of 7 tasks, 5 min); with the Spark ML and River models: 7 of 7 tasks, 5.7 min, 29 predictions |
-| REP-I-02 | The demo week in Airflow | DAG `seismic_replay_week` | all 21 tasks succeed | passed: 21 of 21 tasks, 44 min |
-| REP-I-03 | The batch layer hands its model to the speed layer through HDFS | DAG `seismic_replay_aomori_day`; `hdfs dfs -ls -R /models/coverage` | the batch model (Spark ML `PipelineModel`) and its record are on HDFS before the stream starts; one online snapshot per simulated day; every prediction names the batch version it used | passed: `batch/v0001/` (4 stages) and `v0001.json` written at 09:19:46, the stream started at 09:19:51; online `v0001` (warm start) and `v0002` (end of 2025-12-08); 29 of 29 predictions with batch version 1 |
-| REP-Q-01 | Stream and batch give the same features | `spark_replay_compare.py` | equal in all model columns for every earthquake; none missing, extra or twice | day: 29 of 29; week: 177 of 177; day with the models: first 28 of 29 (an earthquake computed late missed the bot verdicts of its baseline's first day), after the fix in `verdict_days` 29 of 29 |
-| REP-Q-02 | Predictions keep event time and emission time | `spark_replay_compare.py` | `t0`, `t_features`, `emitted_sim`, `emitted_wall` filled; delay ≥ 0 | day: real 7.5 s median; week: real 6.4 s median; day with the models: real 10.2 s median, 26.3 s max (the first earthquakes wait for the stream's first Spark jobs) |
-| REP-Q-03 | No model sees a label before it is known | registry records on HDFS (`v000N.json`), `online_learned` in the predictions | batch v1 trained on T0 + 48 h ≤ start; every version valid from its midnight; online count grows only with arrived labels | day: v1 from labels up to 2025-12-05 23:40 (T0); week: 8 batch versions, valid from each midnight 2025-12-05 .. 2025-12-12; v1 from labels with T0 up to 2025-12-02 23:35; day with the models: v1 from labels known by 2025-12-08 00:00 (last T0 2025-12-05 23:40), online count 14,086 → 14,108 (22 labels) |
+| REP-I-01 | One simulated day through NiFi → Kafka → Spark | the steps of section 6 for 2025-12-08, by hand and as the DAG `seismic_replay_aomori_day` | every step exits 0; the stream ends on the last line | passed by hand (288 files in 240 s, 29 predictions) and as the DAG `seismic_replay_aomori_day` (7 of 7 tasks, 5 min); with the Spark ML and River models: 7 of 7 tasks, 5.7 min, 29 predictions; with the raw post lines: 7 of 7 tasks, 6.0 min |
+| REP-I-02 | The demo week in Airflow | DAG `seismic_replay_week` | all 21 tasks succeed | passed: 21 of 21 tasks, 44 min; with the models and the raw post lines (11.12): 21 of 21 tasks, 38 min |
+| REP-I-03 | The batch layer hands its model to the speed layer through HDFS | DAG `seismic_replay_aomori_day`; `hdfs dfs -ls -R /models/coverage` | the batch model (Spark ML `PipelineModel`) and its record are on HDFS before the stream starts; one online snapshot per simulated day; every prediction names the batch version it used | passed: `batch/v0001/` (4 stages) and `v0001.json` written at 09:19:46, the stream started at 09:19:51; online `v0001` (warm start) and `v0002` (end of 2025-12-08); 29 of 29 predictions with batch version 1; week: 8 batch versions (one per simulated midnight) and 9 online versions, all 177 predictions with the batch version valid at their T0 + 15 |
+| REP-Q-01 | Stream and batch give the same features | `spark_replay_compare.py` | equal in all model columns for every earthquake; none missing, extra or twice | day: 29 of 29; week: 177 of 177; day with the models: first 28 of 29 (an earthquake computed late missed the bot verdicts of its baseline's first day), after the fix in `verdict_days` 29 of 29; day with the raw post lines: 29 of 29; week with the models and the raw post lines: 177 of 177 |
+| REP-Q-02 | Predictions keep event time and emission time | `spark_replay_compare.py` | `t0`, `t_features`, `emitted_sim`, `emitted_wall` filled; delay ≥ 0 | day: real 7.5 s median; week: real 6.4 s median; day with the models: real 10.2 s median, 26.3 s max (the first earthquakes wait for the stream's first Spark jobs); day with the raw post lines: real 8.9 s median, 16.1 s max; week: real 9.5 s median, 15.9 s max |
+| REP-Q-03 | No model sees a label before it is known | registry records on HDFS (`v000N.json`), `online_learned` in the predictions | batch v1 trained on T0 + 48 h ≤ start; every version valid from its midnight; online count grows only with arrived labels | day: v1 from labels up to 2025-12-05 23:40 (T0); week: 8 batch versions, valid from each midnight 2025-12-05 .. 2025-12-12; v1 from labels with T0 up to 2025-12-02 23:35; day with the models: v1 from labels known by 2025-12-08 00:00 (last T0 2025-12-05 23:40), online count 14,086 → 14,108 (22 labels); week with the models: v1 from 14,043 labels known by 2025-12-05 00:00 (last T0 2025-12-02 23:35), online count 14,043 → 14,210 (167 labels) |
+| REP-Q-04 | The stream keeps one copy of every post | `spark_replay_compare.py` (posts) | arrived = repeats + kept; kept = the posts of the batch table indexed in the replay's hours | day: arrived 30,337 lines, repeats 8,298, kept 22,039 = the batch table (22,039); week: arrived 68,026, repeats 19,778, kept 48,248 = the batch table (48,248) |

@@ -1,0 +1,549 @@
+Test cases: REP-I-02, REP-I-03, REP-Q-01 ... REP-Q-04 (the demo week 2025-12-05 .. 12: Spark ML and River models, registry on HDFS, raw post lines with their copies)
+Command:    Airflow DAG seismic_replay_week, triggered with
+            docker compose --profile replay exec airflow airflow dags trigger seismic_replay_week
+Run at:     started 2026-12-11 09:53:52 UTC, ended 2026-12-11 10:32:19 UTC
+Exit code:  0 (DAG run state: success)
+------------------------------------------------------------------------
+== Airflow task instances (state, start, duration)
+DAG seismic_replay_week, run manual__2026-12-11T09:53:51+00:00: success
+started 2026-12-11 09:53:52 UTC, ended 2026-12-11 10:32:19 UTC
+total 38.4 min
+task           state     start (UTC)  seconds
+reset          success   09:53:53         1
+batch_init     success   09:53:57        57
+start_stream   success   09:54:57        20
+preload        success   09:55:19         2
+day_1          success   09:55:23       240
+batch_day_2    success   09:59:26        38
+day_2          success   10:00:06       240
+batch_day_3    success   10:04:09        30
+day_3          success   10:04:42       240
+batch_day_4    success   10:08:44        31
+day_4          success   10:09:18       240
+batch_day_5    success   10:13:21        29
+day_5          success   10:13:52       240
+batch_day_6    success   10:17:55        31
+day_6          success   10:18:29       240
+batch_day_7    success   10:22:32        29
+day_7          success   10:23:02       240
+batch_day_8    success   10:27:05        29
+day_8          success   10:27:37       240
+finish         success   10:31:40        10
+compare        success   10:31:52        26
+------------------------------------------------------------------------
+== batch layer: out/batch_2025-12-06.json
+{
+  "author_tables": {
+    "2025-12-06": "kept"
+  },
+  "batch": {
+    "columns": [
+      "mag",
+      "t15_posts",
+      "t15_lift",
+      "t15_posts_place",
+      "t0_posts_60m",
+      "t15_concurrent_quakes"
+    ],
+    "fit_seconds": 10.7,
+    "format": "spark_ml",
+    "labels_known_by": "2025-12-06T00:00:00Z",
+    "last_t0": "2025-12-03T22:47:13.075000Z",
+    "n_train": 14052,
+    "seconds": 12.3,
+    "train_scores": {
+      "accuracy": 0.6266,
+      "auc": 0.6638,
+      "brier": 0.2129,
+      "covered_share": 0.6162,
+      "log_loss": 0.6038,
+      "n": 14052
+    }
+  },
+  "batch_version": 2,
+  "day": "2025-12-06",
+  "seconds": 31
+}
+------------------------------------------------------------------------
+== batch layer: out/batch_2025-12-07.json
+{
+  "author_tables": {
+    "2025-12-07": "kept"
+  },
+  "batch": {
+    "columns": [
+      "mag",
+      "t15_posts",
+      "t15_lift",
+      "t15_posts_place",
+      "t0_posts_60m",
+      "t15_concurrent_quakes"
+    ],
+    "fit_seconds": 10.1,
+    "format": "spark_ml",
+    "labels_known_by": "2025-12-07T00:00:00Z",
+    "last_t0": "2025-12-04T19:43:05.036000Z",
+    "n_train": 14069,
+    "seconds": 11.8,
+    "train_scores": {
+      "accuracy": 0.6263,
+      "auc": 0.6635,
+      "brier": 0.213,
+      "covered_share": 0.6161,
+      "log_loss": 0.604,
+      "n": 14069
+    }
+  },
+  "batch_version": 3,
+  "day": "2025-12-07",
+  "seconds": 23
+}
+------------------------------------------------------------------------
+== batch layer: out/batch_2025-12-08.json
+{
+  "author_tables": {
+    "2025-12-08": "kept"
+  },
+  "batch": {
+    "columns": [
+      "mag",
+      "t15_posts",
+      "t15_lift",
+      "t15_posts_place",
+      "t0_posts_60m",
+      "t15_concurrent_quakes"
+    ],
+    "fit_seconds": 11.4,
+    "format": "spark_ml",
+    "labels_known_by": "2025-12-08T00:00:00Z",
+    "last_t0": "2025-12-05T23:40:53.957000Z",
+    "n_train": 14086,
+    "seconds": 12.9,
+    "train_scores": {
+      "accuracy": 0.6259,
+      "auc": 0.6632,
+      "brier": 0.2131,
+      "covered_share": 0.6156,
+      "log_loss": 0.6042,
+      "n": 14086
+    }
+  },
+  "batch_version": 4,
+  "day": "2025-12-08",
+  "seconds": 25
+}
+------------------------------------------------------------------------
+== batch layer: out/batch_2025-12-09.json
+{
+  "author_tables": {
+    "2025-12-09": "kept"
+  },
+  "batch": {
+    "columns": [
+      "mag",
+      "t15_posts",
+      "t15_lift",
+      "t15_posts_place",
+      "t0_posts_60m",
+      "t15_concurrent_quakes"
+    ],
+    "fit_seconds": 9.2,
+    "format": "spark_ml",
+    "labels_known_by": "2025-12-09T00:00:00Z",
+    "last_t0": "2025-12-06T22:42:49.854000Z",
+    "n_train": 14108,
+    "seconds": 11.1,
+    "train_scores": {
+      "accuracy": 0.6259,
+      "auc": 0.6633,
+      "brier": 0.213,
+      "covered_share": 0.616,
+      "log_loss": 0.6039,
+      "n": 14108
+    }
+  },
+  "batch_version": 5,
+  "day": "2025-12-09",
+  "seconds": 23
+}
+------------------------------------------------------------------------
+== batch layer: out/batch_2025-12-10.json
+{
+  "author_tables": {
+    "2025-12-10": "kept"
+  },
+  "batch": {
+    "columns": [
+      "mag",
+      "t15_posts",
+      "t15_lift",
+      "t15_posts_place",
+      "t0_posts_60m",
+      "t15_concurrent_quakes"
+    ],
+    "fit_seconds": 9.3,
+    "format": "spark_ml",
+    "labels_known_by": "2025-12-10T00:00:00Z",
+    "last_t0": "2025-12-07T23:55:02.638000Z",
+    "n_train": 14140,
+    "seconds": 10.9,
+    "train_scores": {
+      "accuracy": 0.6262,
+      "auc": 0.6633,
+      "brier": 0.213,
+      "covered_share": 0.616,
+      "log_loss": 0.6039,
+      "n": 14140
+    }
+  },
+  "batch_version": 6,
+  "day": "2025-12-10",
+  "seconds": 24
+}
+------------------------------------------------------------------------
+== batch layer: out/batch_2025-12-11.json
+{
+  "author_tables": {
+    "2025-12-11": "kept"
+  },
+  "batch": {
+    "columns": [
+      "mag",
+      "t15_posts",
+      "t15_lift",
+      "t15_posts_place",
+      "t0_posts_60m",
+      "t15_concurrent_quakes"
+    ],
+    "fit_seconds": 8.9,
+    "format": "spark_ml",
+    "labels_known_by": "2025-12-11T00:00:00Z",
+    "last_t0": "2025-12-08T23:59:06.545000Z",
+    "n_train": 14168,
+    "seconds": 10.5,
+    "train_scores": {
+      "accuracy": 0.6254,
+      "auc": 0.6636,
+      "brier": 0.2129,
+      "covered_share": 0.6163,
+      "log_loss": 0.6035,
+      "n": 14168
+    }
+  },
+  "batch_version": 7,
+  "day": "2025-12-11",
+  "seconds": 22
+}
+------------------------------------------------------------------------
+== batch layer: out/batch_2025-12-12.json
+{
+  "author_tables": {
+    "2025-12-12": "kept"
+  },
+  "batch": {
+    "columns": [
+      "mag",
+      "t15_posts",
+      "t15_lift",
+      "t15_posts_place",
+      "t0_posts_60m",
+      "t15_concurrent_quakes"
+    ],
+    "fit_seconds": 9.3,
+    "format": "spark_ml",
+    "labels_known_by": "2025-12-12T00:00:00Z",
+    "last_t0": "2025-12-09T23:19:53.960000Z",
+    "n_train": 14195,
+    "seconds": 10.9,
+    "train_scores": {
+      "accuracy": 0.6235,
+      "auc": 0.6632,
+      "brier": 0.2129,
+      "covered_share": 0.6161,
+      "log_loss": 0.6036,
+      "n": 14195
+    }
+  },
+  "batch_version": 8,
+  "day": "2025-12-12",
+  "seconds": 23
+}
+------------------------------------------------------------------------
+== batch layer: out/batch_init.json
+{
+  "author_tables": {
+    "2025-12-03": "kept",
+    "2025-12-04": "kept",
+    "2025-12-05": "kept"
+  },
+  "batch": {
+    "columns": [
+      "mag",
+      "t15_posts",
+      "t15_lift",
+      "t15_posts_place",
+      "t0_posts_60m",
+      "t15_concurrent_quakes"
+    ],
+    "fit_seconds": 8.3,
+    "format": "spark_ml",
+    "labels_known_by": "2025-12-05T00:00:00Z",
+    "last_t0": "2025-12-02T23:35:28.675000Z",
+    "n_train": 14043,
+    "seconds": 9.7,
+    "train_scores": {
+      "accuracy": 0.6267,
+      "auc": 0.6638,
+      "brier": 0.2129,
+      "covered_share": 0.6163,
+      "log_loss": 0.6038,
+      "n": 14043
+    }
+  },
+  "batch_version": 1,
+  "cleared_hdfs": {
+    "hdfs://namenode:9000/checkpoints/replay_stream": true,
+    "hdfs://namenode:9000/models/coverage": true,
+    "hdfs://namenode:9000/replay/stream_features": true,
+    "hdfs://namenode:9000/serving/replay/predictions": true
+  },
+  "end": "2025-12-13T00:00:00Z",
+  "input": {
+    "labels": 167,
+    "post_lines": 68026,
+    "posts": 48248,
+    "quakes": 177
+  },
+  "online": {
+    "learned": 14043,
+    "model": "Pipeline",
+    "pending_labels": 26,
+    "predicted": 14460,
+    "prequential_all": {
+      "accuracy": 0.6393,
+      "auc": 0.6665,
+      "brier": 0.2159,
+      "covered_share": 0.6161,
+      "log_loss": 0.6163,
+      "n": 14069
+    },
+    "prequential_last_90_days": {
+      "accuracy": 0.6861,
+      "auc": 0.5998,
+      "brier": 0.2047,
+      "covered_share": 0.6903,
+      "log_loss": 0.5904,
+      "n": 2115
+    },
+    "seconds": 0.4,
+    "test_then_train_until": "2025-12-05T00:00:00Z"
+  },
+  "online_version": 1,
+  "seconds": 51,
+  "start": "2025-12-05T00:00:00Z"
+}
+------------------------------------------------------------------------
+== model registry on HDFS after the run: hdfs dfs -ls -R /models/coverage
+drwxr-xr-x   - root supergroup          0 2026-12-11 10:27 /models/coverage/batch
+drwxr-xr-x   - root supergroup          0 2026-12-11 09:54 /models/coverage/batch/v0001
+drwxr-xr-x   - root supergroup          0 2026-12-11 09:54 /models/coverage/batch/v0001/stages
+-rw-r--r--   1 root supergroup        589 2026-12-11 09:54 /models/coverage/batch/v0001.json
+drwxr-xr-x   - root supergroup          0 2026-12-11 10:00 /models/coverage/batch/v0002
+drwxr-xr-x   - root supergroup          0 2026-12-11 10:00 /models/coverage/batch/v0002/stages
+-rw-r--r--   1 root supergroup        591 2026-12-11 10:00 /models/coverage/batch/v0002.json
+drwxr-xr-x   - root supergroup          0 2026-12-11 10:04 /models/coverage/batch/v0003
+drwxr-xr-x   - root supergroup          0 2026-12-11 10:04 /models/coverage/batch/v0003/stages
+-rw-r--r--   1 root supergroup        589 2026-12-11 10:04 /models/coverage/batch/v0003.json
+drwxr-xr-x   - root supergroup          0 2026-12-11 10:09 /models/coverage/batch/v0004
+drwxr-xr-x   - root supergroup          0 2026-12-11 10:09 /models/coverage/batch/v0004/stages
+-rw-r--r--   1 root supergroup        591 2026-12-11 10:09 /models/coverage/batch/v0004.json
+drwxr-xr-x   - root supergroup          0 2026-12-11 10:13 /models/coverage/batch/v0005
+drwxr-xr-x   - root supergroup          0 2026-12-11 10:13 /models/coverage/batch/v0005/stages
+-rw-r--r--   1 root supergroup        588 2026-12-11 10:13 /models/coverage/batch/v0005.json
+drwxr-xr-x   - root supergroup          0 2026-12-11 10:18 /models/coverage/batch/v0006
+drwxr-xr-x   - root supergroup          0 2026-12-11 10:18 /models/coverage/batch/v0006/stages
+-rw-r--r--   1 root supergroup        588 2026-12-11 10:18 /models/coverage/batch/v0006.json
+drwxr-xr-x   - root supergroup          0 2026-12-11 10:22 /models/coverage/batch/v0007
+drwxr-xr-x   - root supergroup          0 2026-12-11 10:22 /models/coverage/batch/v0007/stages
+-rw-r--r--   1 root supergroup        590 2026-12-11 10:22 /models/coverage/batch/v0007.json
+drwxr-xr-x   - root supergroup          0 2026-12-11 10:27 /models/coverage/batch/v0008
+drwxr-xr-x   - root supergroup          0 2026-12-11 10:27 /models/coverage/batch/v0008/stages
+-rw-r--r--   1 root supergroup        590 2026-12-11 10:27 /models/coverage/batch/v0008.json
+drwxr-xr-x   - root supergroup          0 2026-12-11 10:31 /models/coverage/online
+-rw-r--r--   1 root supergroup        614 2026-12-11 09:54 /models/coverage/online/v0001.json
+-rw-r--r--   1 root supergroup       1169 2026-12-11 09:54 /models/coverage/online/v0001.pkl
+-rw-r--r--   1 root supergroup        259 2026-12-11 09:59 /models/coverage/online/v0002.json
+-rw-r--r--   1 root supergroup       1203 2026-12-11 09:59 /models/coverage/online/v0002.pkl
+-rw-r--r--   1 root supergroup        259 2026-12-11 10:04 /models/coverage/online/v0003.json
+-rw-r--r--   1 root supergroup       1203 2026-12-11 10:04 /models/coverage/online/v0003.pkl
+-rw-r--r--   1 root supergroup        259 2026-12-11 10:08 /models/coverage/online/v0004.json
+-rw-r--r--   1 root supergroup       1203 2026-12-11 10:08 /models/coverage/online/v0004.pkl
+-rw-r--r--   1 root supergroup        259 2026-12-11 10:13 /models/coverage/online/v0005.json
+-rw-r--r--   1 root supergroup       1203 2026-12-11 10:13 /models/coverage/online/v0005.pkl
+-rw-r--r--   1 root supergroup        259 2026-12-11 10:18 /models/coverage/online/v0006.json
+-rw-r--r--   1 root supergroup       1203 2026-12-11 10:18 /models/coverage/online/v0006.pkl
+-rw-r--r--   1 root supergroup        259 2026-12-11 10:22 /models/coverage/online/v0007.json
+-rw-r--r--   1 root supergroup       1203 2026-12-11 10:22 /models/coverage/online/v0007.pkl
+-rw-r--r--   1 root supergroup        259 2026-12-11 10:27 /models/coverage/online/v0008.json
+-rw-r--r--   1 root supergroup       1203 2026-12-11 10:27 /models/coverage/online/v0008.pkl
+-rw-r--r--   1 root supergroup        259 2026-12-11 10:31 /models/coverage/online/v0009.json
+-rw-r--r--   1 root supergroup       1203 2026-12-11 10:31 /models/coverage/online/v0009.pkl
+------------------------------------------------------------------------
+== registry records (batch), as the compare job read them from HDFS
+[
+  {
+    "format": "spark_ml",
+    "path": "hdfs://namenode:9000/models/coverage/batch/v0001",
+    "valid_from": "2025-12-05T00:00:00Z",
+    "version": 1
+  },
+  {
+    "format": "spark_ml",
+    "path": "hdfs://namenode:9000/models/coverage/batch/v0002",
+    "valid_from": "2025-12-06T00:00:00Z",
+    "version": 2
+  },
+  {
+    "format": "spark_ml",
+    "path": "hdfs://namenode:9000/models/coverage/batch/v0003",
+    "valid_from": "2025-12-07T00:00:00Z",
+    "version": 3
+  },
+  {
+    "format": "spark_ml",
+    "path": "hdfs://namenode:9000/models/coverage/batch/v0004",
+    "valid_from": "2025-12-08T00:00:00Z",
+    "version": 4
+  },
+  {
+    "format": "spark_ml",
+    "path": "hdfs://namenode:9000/models/coverage/batch/v0005",
+    "valid_from": "2025-12-09T00:00:00Z",
+    "version": 5
+  },
+  {
+    "format": "spark_ml",
+    "path": "hdfs://namenode:9000/models/coverage/batch/v0006",
+    "valid_from": "2025-12-10T00:00:00Z",
+    "version": 6
+  },
+  {
+    "format": "spark_ml",
+    "path": "hdfs://namenode:9000/models/coverage/batch/v0007",
+    "valid_from": "2025-12-11T00:00:00Z",
+    "version": 7
+  },
+  {
+    "format": "spark_ml",
+    "path": "hdfs://namenode:9000/models/coverage/batch/v0008",
+    "valid_from": "2025-12-12T00:00:00Z",
+    "version": 8
+  }
+]
+------------------------------------------------------------------------
+== registry records (online), as the compare job read them from HDFS
+[
+  {
+    "format": "pickle",
+    "path": "hdfs://namenode:9000/models/coverage/online/v0001.pkl",
+    "valid_from": "2025-12-05T00:00:00Z",
+    "version": 1
+  },
+  {
+    "format": "pickle",
+    "path": "hdfs://namenode:9000/models/coverage/online/v0002.pkl",
+    "valid_from": "2025-12-06T00:00:00Z",
+    "version": 2
+  },
+  {
+    "format": "pickle",
+    "path": "hdfs://namenode:9000/models/coverage/online/v0003.pkl",
+    "valid_from": "2025-12-07T00:00:00Z",
+    "version": 3
+  },
+  {
+    "format": "pickle",
+    "path": "hdfs://namenode:9000/models/coverage/online/v0004.pkl",
+    "valid_from": "2025-12-08T00:00:00Z",
+    "version": 4
+  },
+  {
+    "format": "pickle",
+    "path": "hdfs://namenode:9000/models/coverage/online/v0005.pkl",
+    "valid_from": "2025-12-09T00:00:00Z",
+    "version": 5
+  },
+  {
+    "format": "pickle",
+    "path": "hdfs://namenode:9000/models/coverage/online/v0006.pkl",
+    "valid_from": "2025-12-10T00:00:00Z",
+    "version": 6
+  },
+  {
+    "format": "pickle",
+    "path": "hdfs://namenode:9000/models/coverage/online/v0007.pkl",
+    "valid_from": "2025-12-11T00:00:00Z",
+    "version": 7
+  },
+  {
+    "format": "pickle",
+    "path": "hdfs://namenode:9000/models/coverage/online/v0008.pkl",
+    "valid_from": "2025-12-12T00:00:00Z",
+    "version": 8
+  },
+  {
+    "format": "pickle",
+    "path": "hdfs://namenode:9000/models/coverage/online/v0009.pkl",
+    "valid_from": "2025-12-13T00:00:00Z",
+    "version": 9
+  }
+]
+------------------------------------------------------------------------
+== stream job: out/stream_summary.json
+{
+  "clock": "2025-12-13T00:00:00Z",
+  "counts": {
+    "batch_models_loaded": 8,
+    "batches": 696,
+    "labels": 167,
+    "learned": 167,
+    "missing_verdict_days": 0,
+    "post_lines": 68026,
+    "post_repeats": 19778,
+    "posts": 48248,
+    "predictions": 177,
+    "quakes": 177
+  },
+  "ended": true,
+  "latency_real_s": {
+    "max": 15.877606,
+    "median": 9.500371,
+    "p90": 12.927121
+  },
+  "online_learned_total": 14210,
+  "post_lines": {
+    "arrived": 68026,
+    "kept": 48248,
+    "kept_in_period": 48248,
+    "repeats": 19778
+  },
+  "posts_in_memory": 6974,
+  "quakes_done": 177,
+  "quakes_known": 177,
+  "stopped_by": "end line",
+  "time": 1796985106.8265107,
+  "updated": "2026-12-11T10:31:46.826477Z"
+}
+------------------------------------------------------------------------
+== checks: out/compare.txt
+Replay 2025-12-05T00:00:00Z .. 2025-12-13T00:00:00Z (speed 360.0x, 5 min per file)
+released: {"files": 2306, "labels": 167, "posts": 68026, "quakes": 177}
+features: 177 of 177 earthquakes equal in all columns (expected 177, from the stream 177, missing 0, extra 0, duplicates 0)
+differences per column: {"t0": 0, "window_complete": 0, "t0_base_per_min": 0, "t0_posts_60m": 0, "t15_posts_all": 0, "t15_posts": 0, "t15_authors": 0, "t15_lift": 0, "t15_peak_per_min": 0, "t15_peak_minute": 0, "t15_posts_place": 0, "t15_concurrent_quakes": 0, "place_terms": 0}
+posts in the stream: arrived 68026 lines, repeats 19778, kept 48248 (in the period 48248); the batch table has 48248 posts indexed in these hours (in the period 48248)
+predictions: 177 (Hive seismic.replay_predictions: 177 rows)
+delay, simulated minutes after T0+15: {"n": 177, "median": 54.798, "p90": 76.321, "max": 99.956, "min": 4.101}
+delay, real seconds: {"n": 177, "median": 9.5, "p90": 12.927, "max": 15.878, "min": 6.758}
+batch model: {"n": 177, "covered_share": 0.6441, "log_loss": 0.5843, "brier": 0.204, "accuracy": 0.6441, "auc": 0.65}
+online model: {"n": 177, "covered_share": 0.6441, "log_loss": 0.5955, "brier": 0.2082, "accuracy": 0.6158, "auc": 0.6455}
+registry: 8 batch versions, 9 online versions
