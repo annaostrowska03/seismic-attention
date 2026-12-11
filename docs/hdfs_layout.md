@@ -22,6 +22,8 @@ after `MSCK REPAIR TABLE <table>` (the `create` commands of the scripts below ru
 |---|---|---|---|
 | Bluesky | `/raw/bsky/date=.../<day>.jsonl` | `bsky_raw` | `hive/bsky.sql` (`scripts/hive_bsky.py create`) |
 | | `/curated/bsky/{posts,posts_clean,minute}` | `bsky_posts`, `bsky_posts_clean`, `bsky_minute` | same |
+| | `/curated/bsky/authors`, `/curated/bsky/authors_until/until=YYYY-MM-DD` (authors with bot verdicts) | – | `scripts/spark_bot_filter.py` ([bot_filter.md](bot_filter.md)) |
+| | `/curated/bsky/quake_features` (Parquet, one row per earthquake) | `bsky_quake_features` | `scripts/spark_bsky_features.py` ([bluesky_features.md](bluesky_features.md)) |
 | GDELT | `/raw/gdelt/date=.../<stamp>.jsonl` (earthquake articles) | `gdelt_raw` | `hive/gdelt.sql` (`scripts/hive_gdelt.py create`) |
 | | `/raw/gdelt_files/date=.../<stamp>.jsonl` (file log: ok / missing / broken) | `gdelt_files_raw` | same |
 | | `/history/gdelt_history`, `/history/gdelt_files` | `gdelt_history`, `gdelt_files` | `scripts/load_history.py` |

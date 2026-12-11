@@ -1,0 +1,122 @@
+Test cases: BSF-I-01, BSF-Q-01, BSF-Q-03
+Command:    docker compose exec spark-master /opt/spark/bin/spark-submit /opt/app/scripts/spark_bsky_features.py
+Run at:     2026-12-10 23:58:32 (local time), 124.8 s in Spark
+Exit code:  0
+------------------------------------------------------------------------
+SUMMARY {"earthquakes": 14956, "window_complete": 14907, "with_t15_posts": 14249, "with_t15_posts_place": 2681, "with_place_terms": 14016, "sum_t15_posts_all": 763810, "sum_t15_posts": 467865, "max_t15_posts": 4278, "median_t0_base_per_min": 0.4826, "median_t15_posts": 6, "p99_t15_posts": 711, "top_t15_posts": [{"id": "us6000rtdt", "t0": "2025-12-08 14:15", "t15_posts_all": 4581, "t15_posts": 4278, "t15_posts_place": 746, "t15_lift": 495.4}, {"id": "nc75001903", "t0": "2024-12-05 18:46", "t15_posts_all": 1984, "t15_posts": 1926, "t15_posts_place": 265, "t15_lift": 164.9}, {"id": "us7000nu90", "t0": "2024-11-26 13:47", "t15_posts_all": 1924, "t15_posts": 1721, "t15_posts_place": 242, "t15_lift": 144.4}, {"id": "us6000r10q", "t0": "2025-07-30 00:40", "t15_posts_all": 1829, "t15_posts": 1713, "t15_posts_place": 159, "t15_lift": 65.3}, {"id": "ci40925991", "t0": "2025-04-14 17:08", "t15_posts_all": 1796, "t15_posts": 1701, "t15_posts_place": 130, "t15_lift": 175.4}, {"id": "us6000r10l", "t0": "2025-07-30 00:41", "t15_posts_all": 1817, "t15_posts": 1694, "t15_posts_place": 160, "t15_lift": 63.1}, {"id": "nc75095651", "t0": "2024-12-05 18:44", "t15_posts_all": 1754, "t15_posts": 1691, "t15_posts_place": 210, "t15_lift": 152.6}, {"id": "us6000nj24", "t0": "2024-08-09 10:57", "t15_posts_all": 1773, "t15_posts": 1667, "t15_posts_place": 235, "t15_lift": 34.8}, {"id": "us6000r10k", "t0": "2025-07-30 00:39", "t15_posts_all": 1773, "t15_posts": 1640, "t15_posts_place": 150, "t15_lift": 65.2}, {"id": "us6000rtdz", "t0": "2025-12-08 14:33", "t15_posts_all": 1780, "t15_posts": 1608, "t15_posts_place": 334, "t15_lift": 26.9}], "ids_missing_in_coverage_labels": 0, "coverage_label_ids_missing_here": 0, "seconds": 124.8, "output": "/curated/bsky/quake_features", "hive_table": "seismic.bsky_quake_features"}
+
+data/processed/bsky_features_summary.json:
+{
+  "earthquakes": 14956,
+  "window_complete": 14907,
+  "with_t15_posts": 14249,
+  "with_t15_posts_place": 2681,
+  "with_place_terms": 14016,
+  "sum_t15_posts_all": 763810,
+  "sum_t15_posts": 467865,
+  "max_t15_posts": 4278,
+  "median_t0_base_per_min": 0.4826,
+  "median_t15_posts": 6,
+  "p99_t15_posts": 711,
+  "top_t15_posts": [
+    {
+      "id": "us6000rtdt",
+      "t0": "2025-12-08 14:15",
+      "t15_posts_all": 4581,
+      "t15_posts": 4278,
+      "t15_posts_place": 746,
+      "t15_lift": 495.4
+    },
+    {
+      "id": "nc75001903",
+      "t0": "2024-12-05 18:46",
+      "t15_posts_all": 1984,
+      "t15_posts": 1926,
+      "t15_posts_place": 265,
+      "t15_lift": 164.9
+    },
+    {
+      "id": "us7000nu90",
+      "t0": "2024-11-26 13:47",
+      "t15_posts_all": 1924,
+      "t15_posts": 1721,
+      "t15_posts_place": 242,
+      "t15_lift": 144.4
+    },
+    {
+      "id": "us6000r10q",
+      "t0": "2025-07-30 00:40",
+      "t15_posts_all": 1829,
+      "t15_posts": 1713,
+      "t15_posts_place": 159,
+      "t15_lift": 65.3
+    },
+    {
+      "id": "ci40925991",
+      "t0": "2025-04-14 17:08",
+      "t15_posts_all": 1796,
+      "t15_posts": 1701,
+      "t15_posts_place": 130,
+      "t15_lift": 175.4
+    },
+    {
+      "id": "us6000r10l",
+      "t0": "2025-07-30 00:41",
+      "t15_posts_all": 1817,
+      "t15_posts": 1694,
+      "t15_posts_place": 160,
+      "t15_lift": 63.1
+    },
+    {
+      "id": "nc75095651",
+      "t0": "2024-12-05 18:44",
+      "t15_posts_all": 1754,
+      "t15_posts": 1691,
+      "t15_posts_place": 210,
+      "t15_lift": 152.6
+    },
+    {
+      "id": "us6000nj24",
+      "t0": "2024-08-09 10:57",
+      "t15_posts_all": 1773,
+      "t15_posts": 1667,
+      "t15_posts_place": 235,
+      "t15_lift": 34.8
+    },
+    {
+      "id": "us6000r10k",
+      "t0": "2025-07-30 00:39",
+      "t15_posts_all": 1773,
+      "t15_posts": 1640,
+      "t15_posts_place": 150,
+      "t15_lift": 65.2
+    },
+    {
+      "id": "us6000rtdz",
+      "t0": "2025-12-08 14:33",
+      "t15_posts_all": 1780,
+      "t15_posts": 1608,
+      "t15_posts_place": 334,
+      "t15_lift": 26.9
+    }
+  ],
+  "ids_missing_in_coverage_labels": 0,
+  "coverage_label_ids_missing_here": 0,
+  "seconds": 124.8,
+  "output": "/curated/bsky/quake_features",
+  "hive_table": "seismic.bsky_quake_features"
+}
+
+BSF-Q-01: ids compared with seismic.coverage_labels inside the job
+  ids missing in coverage_labels: 0, coverage_labels ids missing here: 0 -> equal sets (14956 earthquakes)
+
+BSF-Q-03: largest t15_posts -> us6000rtdt (2025-12-08 14:15 UTC, M7.6 Aomori), 4278 human posts, lift 495.4
+
+Hive check (HiveServer2, beeline, exit code 0):
+$ beeline -u jdbc:hive2://localhost:10000 -e "SELECT COUNT(*) AS earthquakes, SUM(t15_posts_all) AS t15_posts_all, SUM(t15_posts) AS t15_posts, SUM(CAST(window_complete AS INT)) AS window_complete FROM seismic.bsky_quake_features; SELECT id, t0, t15_posts, t15_posts_place FROM seismic.bsky_quake_features ORDER BY t15_posts DESC LIMIT 3;"
+earthquakes	t15_posts_all	t15_posts	window_complete
+14956	763810	467865	14907
+id	t0	t15_posts	t15_posts_place
+us6000rtdt	2025-12-08 14:15:09.896	4278	746
+nc75001903	2024-12-05 18:46:29.66	1926	265
+us7000nu90	2024-11-26 13:47:03.411	1721	242
