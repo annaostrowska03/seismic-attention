@@ -1,0 +1,4 @@
+# Optional: only for scripts/embed_posts.py (topic filter scores, docs/topic_filter.md).
+# Not needed by the tests or CI. Install with: uv pip install -r requirements-embeddings.txt
+sentence-transformers
+torch
