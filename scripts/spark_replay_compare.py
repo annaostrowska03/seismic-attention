@@ -10,6 +10,8 @@
 4. Scores of the two placeholder models on the replay's earthquakes whose label is known (also those
    known only after the end): both predicted at T0+15, long before their label.
 5. Hive table seismic.replay_predictions over hdfs:///serving/replay/predictions.
+6. Posts: the raw lines that arrived in the stream, the repeats it dropped and the posts it kept, against
+   the posts of the batch table indexed in the same hours.
 Writes data/processed/replay/out/compare.json and compare.txt and prints "SUMMARY {...}".
 """
 import json
@@ -36,6 +38,7 @@ from seismic_attention.replay.registry import HadoopFiles, Registry  # noqa: E40
 
 HDFS = "hdfs://namenode:9000"
 FEATURES = f"{HDFS}/curated/bsky/quake_features"
+POSTS = f"{HDFS}/curated/bsky/posts"
 LABELS = f"{HDFS}/curated/coverage_labels"
 STREAM_FEATURES = f"{HDFS}/replay/stream_features"
 PREDICTIONS = f"{HDFS}/serving/replay/predictions"
@@ -84,6 +87,19 @@ def compare_features(spark, start, end):
     return result
 
 
+def compare_posts(spark, low, high, counts):
+    """The stream's deduplication against the batch table: posts indexed in (low, high], one row per uri."""
+    table = (spark.read.parquet(POSTS)
+             .where((F.col("indexed_ts") > F.lit(low).cast("timestamp"))
+                    & (F.col("indexed_ts") <= F.lit(high).cast("timestamp")))
+             .agg(F.count(F.lit(1)).alias("posts"), F.sum(F.col("in_period").cast("int")).alias("in_period"))
+             .first())
+    arrived, repeats = counts.get("post_lines", 0), counts.get("post_repeats", 0)
+    return {"arrived": arrived, "repeats": repeats, "kept": arrived - repeats,
+            "kept_in_period": counts.get("posts", 0), "batch_table": table["posts"],
+            "batch_table_in_period": table["in_period"] or 0}
+
+
 def model_scores(spark, predictions):
     labels = spark.read.parquet(LABELS).select("id", "covered").where(F.col("covered").isNotNull())
     rows = predictions.join(labels, "id").select("id", "p_batch", "p_online", "covered").collect()
@@ -117,6 +133,9 @@ def main():
         "models": model_scores(spark, predictions),
         "stream": {k: stream_summary.get(k) for k in ("counts", "online_learned_total", "stopped_by")},
     }
+    low = start - timedelta(hours=state.get("preload_hours", 26))
+    result["posts"] = compare_posts(spark, low.strftime("%Y-%m-%d %H:%M:%S"), end.strftime("%Y-%m-%d %H:%M:%S"),
+                                    stream_summary.get("counts") or {})
     registry = Registry(MODELS, HadoopFiles(spark))
     for name in ("batch", "online"):
         records = registry.versions(name)
@@ -138,6 +157,9 @@ def main():
         f"(expected {f['expected']}, from the stream {f['stream']}, missing {len(f['missing_in_stream'])}, "
         f"extra {len(f['only_in_stream'])}, duplicates {f['duplicate_ids_in_stream']})",
         f"differences per column: {json.dumps(f['differences_per_column'])}",
+        "posts in the stream: arrived {arrived} lines, repeats {repeats}, kept {kept} (in the period {kept_in_period}); "
+        "the batch table has {batch_table} posts indexed in these hours (in the period {batch_table_in_period})"
+        .format(**result["posts"]),
         f"predictions: {result['predictions']} (Hive {TABLE}: {result['hive_table']['rows']} rows)",
         f"delay, simulated minutes after T0+15: {json.dumps(result['latency_sim_min'])}",
         f"delay, real seconds: {json.dumps(result['latency_real_s'])}",
