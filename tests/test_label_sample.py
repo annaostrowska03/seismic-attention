@@ -1,7 +1,7 @@
 from collections import Counter
 
-from make_label_sample import (activity_class, draw_sample, excel_safe, keyword_group, one_line, pick_context,
-                               post_link)
+from make_label_sample import (TOPUP_CELLS, TOPUP_PER_CELL, activity_class, draw_sample, draw_top_up, excel_safe,
+                               keyword_group, one_line, pick_context, post_link)
 
 
 def test_activity_class_edges():
@@ -33,6 +33,23 @@ def test_draw_sample_takes_per_cell_posts_with_weights_and_halves():
     assert Counter(r["half"] for r in rows if r["cell"] == "a") == {"A": 5, "B": 5}
     assert draw_sample(cells, per_cell=10, seed=1) == rows  # reproducible
     assert draw_sample(cells, per_cell=10, seed=2) != rows
+
+
+def test_top_up_draws_new_posts_and_halves_the_weight():
+    """docs/topic_filter.md, section 2: 100 more posts from two cells when fewer than 40 are labelled other."""
+    assert TOPUP_CELLS == ("<10 | quake_tsunami", "10-99 | quake_tsunami") and TOPUP_PER_CELL == 50
+    cells = {"a": [f"a{i}" for i in range(1000)], "b": [f"b{i}" for i in range(15)], "c": ["c0", "c1"]}
+    first = draw_sample(cells, per_cell=10, seed=1)
+    before = {cell: {r["uri"] for r in first if r["cell"] == cell} for cell in cells}
+    rows = draw_top_up(cells, before, ("a", "b"), per_cell=10, seed=4)
+
+    assert Counter(r["cell"] for r in rows) == {"a": 10, "b": 5}  # b has only 5 posts left
+    assert not {r["uri"] for r in rows} & {r["uri"] for r in first}  # nothing drawn twice
+    assert {r["cell"]: (r["cell_n"], r["weight"]) for r in rows} == {"a": (20, 50.0), "b": (15, 1.0)}
+    # the posts of the cell (first sample + top-up) with the new weight still add up to the cell size
+    assert 50.0 * (10 + 10) == len(cells["a"])
+    assert Counter(r["half"] for r in rows if r["cell"] == "a") == {"A": 5, "B": 5}
+    assert draw_top_up(cells, before, ("a", "b"), per_cell=10, seed=4) == rows  # reproducible
 
 
 def test_pick_context_shows_other_posts_of_the_same_author():

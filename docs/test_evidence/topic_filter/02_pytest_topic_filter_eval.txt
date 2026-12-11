@@ -1,0 +1,17 @@
+Test case: TOP-F-02 (unit tests of the threshold search and the top-up draw; with them the evaluation and score tests)
+Tests:     tests/test_eval_topic_filter.py (8), tests/test_label_sample.py (7), tests/test_evaluation.py (10),
+           tests/test_topic_filter.py (4, scores; needs numpy)
+Date:      2026-12-11
+
+1) host, Python 3.12.10
+$ python -m pytest -q tests/test_eval_topic_filter.py tests/test_label_sample.py tests/test_evaluation.py tests/test_topic_filter.py -rs
+.............................                                            [100%]
+29 passed in 0.45s
+exit code 0
+
+2) container of the cluster (service spark-tests, Python 3.8, docker/airflow/requirements.txt)
+$ python scripts/run_spark_tests.py -k "topic or label_sample or evaluation" -rs
+
+.............................                                            [100%]
+29 passed, 149 deselected in 1.61s
+exit code 0
