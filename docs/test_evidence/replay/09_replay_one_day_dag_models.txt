@@ -1,0 +1,239 @@
+Test cases: REP-I-01, REP-I-03, REP-Q-01, REP-Q-02, REP-Q-03 (one simulated day, 2025-12-08: the Spark ML batch model and the River online model, registry on HDFS)
+Command:    Airflow DAG seismic_replay_aomori_day, triggered with
+            docker compose --profile replay exec airflow airflow dags trigger seismic_replay_aomori_day
+Run at:     started 2026-12-11 09:19:07 UTC, ended 2026-12-11 09:24:49 UTC
+Exit code:  0 (DAG run state: success)
+------------------------------------------------------------------------
+== Airflow task instances (state, start, duration)
+DAG seismic_replay_aomori_day, run manual__2026-12-11T09:19:06+00:00: success
+started 2026-12-11 09:19:07 UTC, ended 2026-12-11 09:24:49 UTC
+total 5.7 min
+task           state     start (UTC)  seconds
+reset          success   09:19:09         2
+batch_init     success   09:19:13        36
+start_stream   success   09:19:51        20
+preload        success   09:20:13         1
+day_1          success   09:20:16       240
+finish         success   09:24:19         5
+compare        success   09:24:26        21
+------------------------------------------------------------------------
+== batch layer: out/batch_init.json
+{
+  "author_tables": {
+    "2025-12-06": "kept",
+    "2025-12-07": "kept",
+    "2025-12-08": "kept"
+  },
+  "batch": {
+    "columns": [
+      "mag",
+      "t15_posts",
+      "t15_lift",
+      "t15_posts_place",
+      "t0_posts_60m",
+      "t15_concurrent_quakes"
+    ],
+    "fit_seconds": 7.7,
+    "format": "spark_ml",
+    "labels_known_by": "2025-12-08T00:00:00Z",
+    "last_t0": "2025-12-05T23:40:53.957000Z",
+    "n_train": 14086,
+    "seconds": 9.3,
+    "train_scores": {
+      "accuracy": 0.6259,
+      "auc": 0.6632,
+      "brier": 0.2131,
+      "covered_share": 0.6156,
+      "log_loss": 0.6042,
+      "n": 14086
+    }
+  },
+  "batch_version": 1,
+  "cleared_hdfs": {
+    "hdfs://namenode:9000/checkpoints/replay_stream": true,
+    "hdfs://namenode:9000/models/coverage": true,
+    "hdfs://namenode:9000/replay/stream_features": true,
+    "hdfs://namenode:9000/serving/replay/predictions": true
+  },
+  "end": "2025-12-09T00:00:00Z",
+  "input": {
+    "labels": 22,
+    "posts": 22039,
+    "quakes": 32
+  },
+  "online": {
+    "learned": 14086,
+    "model": "Pipeline",
+    "pending_labels": 52,
+    "predicted": 14529,
+    "prequential_all": {
+      "accuracy": 0.6388,
+      "auc": 0.6661,
+      "brier": 0.216,
+      "covered_share": 0.6159,
+      "log_loss": 0.6163,
+      "n": 14138
+    },
+    "prequential_last_90_days": {
+      "accuracy": 0.6833,
+      "auc": 0.6052,
+      "brier": 0.2046,
+      "covered_share": 0.6889,
+      "log_loss": 0.5898,
+      "n": 2128
+    },
+    "seconds": 0.6,
+    "test_then_train_until": "2025-12-08T00:00:00Z"
+  },
+  "online_version": 1,
+  "seconds": 29,
+  "start": "2025-12-08T00:00:00Z"
+}
+------------------------------------------------------------------------
+== model registry on HDFS after the run: hdfs dfs -ls -R /models/coverage
+drwxr-xr-x   - root supergroup          0 2026-12-11 09:19 /models/coverage/batch
+drwxr-xr-x   - root supergroup          0 2026-12-11 09:19 /models/coverage/batch/v0001
+drwxr-xr-x   - root supergroup          0 2026-12-11 09:19 /models/coverage/batch/v0001/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 09:19 /models/coverage/batch/v0001/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        303 2026-12-11 09:19 /models/coverage/batch/v0001/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 09:19 /models/coverage/batch/v0001/stages
+drwxr-xr-x   - root supergroup          0 2026-12-11 09:19 /models/coverage/batch/v0001/stages/0_SQLTransformer_7daf768cb3ed
+drwxr-xr-x   - root supergroup          0 2026-12-11 09:19 /models/coverage/batch/v0001/stages/0_SQLTransformer_7daf768cb3ed/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 09:19 /models/coverage/batch/v0001/stages/0_SQLTransformer_7daf768cb3ed/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        606 2026-12-11 09:19 /models/coverage/batch/v0001/stages/0_SQLTransformer_7daf768cb3ed/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 09:19 /models/coverage/batch/v0001/stages/1_VectorAssembler_bef2aa0c129e
+drwxr-xr-x   - root supergroup          0 2026-12-11 09:19 /models/coverage/batch/v0001/stages/1_VectorAssembler_bef2aa0c129e/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 09:19 /models/coverage/batch/v0001/stages/1_VectorAssembler_bef2aa0c129e/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        350 2026-12-11 09:19 /models/coverage/batch/v0001/stages/1_VectorAssembler_bef2aa0c129e/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 09:19 /models/coverage/batch/v0001/stages/2_StandardScaler_d86ee94fe161
+drwxr-xr-x   - root supergroup          0 2026-12-11 09:19 /models/coverage/batch/v0001/stages/2_StandardScaler_d86ee94fe161/data
+-rw-r--r--   1 root supergroup          0 2026-12-11 09:19 /models/coverage/batch/v0001/stages/2_StandardScaler_d86ee94fe161/data/_SUCCESS
+-rw-r--r--   1 root supergroup       2919 2026-12-11 09:19 /models/coverage/batch/v0001/stages/2_StandardScaler_d86ee94fe161/data/part-00000-723c40a8-b4f8-4a7c-812c-1c3d530f8783-c000.snappy.parquet
+drwxr-xr-x   - root supergroup          0 2026-12-11 09:19 /models/coverage/batch/v0001/stages/2_StandardScaler_d86ee94fe161/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 09:19 /models/coverage/batch/v0001/stages/2_StandardScaler_d86ee94fe161/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        336 2026-12-11 09:19 /models/coverage/batch/v0001/stages/2_StandardScaler_d86ee94fe161/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 09:19 /models/coverage/batch/v0001/stages/3_LogisticRegression_cc857951944e
+drwxr-xr-x   - root supergroup          0 2026-12-11 09:19 /models/coverage/batch/v0001/stages/3_LogisticRegression_cc857951944e/data
+-rw-r--r--   1 root supergroup          0 2026-12-11 09:19 /models/coverage/batch/v0001/stages/3_LogisticRegression_cc857951944e/data/_SUCCESS
+-rw-r--r--   1 root supergroup       4592 2026-12-11 09:19 /models/coverage/batch/v0001/stages/3_LogisticRegression_cc857951944e/data/part-00000-b259accb-b98b-44b8-97aa-a067533c71b7-c000.snappy.parquet
+drwxr-xr-x   - root supergroup          0 2026-12-11 09:19 /models/coverage/batch/v0001/stages/3_LogisticRegression_cc857951944e/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 09:19 /models/coverage/batch/v0001/stages/3_LogisticRegression_cc857951944e/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        593 2026-12-11 09:19 /models/coverage/batch/v0001/stages/3_LogisticRegression_cc857951944e/metadata/part-00000
+-rw-r--r--   1 root supergroup        589 2026-12-11 09:19 /models/coverage/batch/v0001.json
+drwxr-xr-x   - root supergroup          0 2026-12-11 09:24 /models/coverage/online
+-rw-r--r--   1 root supergroup        613 2026-12-11 09:19 /models/coverage/online/v0001.json
+-rw-r--r--   1 root supergroup       1169 2026-12-11 09:19 /models/coverage/online/v0001.pkl
+-rw-r--r--   1 root supergroup        259 2026-12-11 09:24 /models/coverage/online/v0002.json
+-rw-r--r--   1 root supergroup       1203 2026-12-11 09:24 /models/coverage/online/v0002.pkl
+
+hdfs dfs -cat /models/coverage/batch/v0001.json
+{"created": "2026-12-11T09:19:46Z", "format": "spark_ml", "info": {"columns": ["mag", "t15_posts", "t15_lift", "t15_posts_place", "t0_posts_60m", "t15_concurrent_quakes"], "fit_seconds": 7.7, "format": "spark_ml", "labels_known_by": "2025-12-08T00:00:00Z", "last_t0": "2025-12-05T23:40:53.957000Z", "n_train": 14086, "seconds": 9.3, "train_scores": {"accuracy": 0.6259, "auc": 0.6632, "brier": 0.2131, "covered_share": 0.6156, "log_loss": 0.6042, "n": 14086}}, "name": "batch", "path": "hdfs://namenode:9000/models/coverage/batch/v0001", "valid_from": "2025-12-08T00:00:00Z", "version": 1}
+
+hdfs dfs -cat /models/coverage/online/v0001.json
+{"created": "2026-12-11T09:19:48Z", "format": "pickle", "info": {"learned": 14086, "model": "Pipeline", "pending_labels": 52, "predicted": 14529, "prequential_all": {"accuracy": 0.6388, "auc": 0.6661, "brier": 0.216, "covered_share": 0.6159, "log_loss": 0.6163, "n": 14138}, "prequential_last_90_days": {"accuracy": 0.6833, "auc": 0.6052, "brier": 0.2046, "covered_share": 0.6889, "log_loss": 0.5898, "n": 2128}, "seconds": 0.6, "test_then_train_until": "2025-12-08T00:00:00Z"}, "name": "online", "path": "hdfs://namenode:9000/models/coverage/online/v0001.pkl", "valid_from": "2025-12-08T00:00:00Z", "version": 1}
+
+hdfs dfs -cat /models/coverage/online/v0002.json
+{"created": "2026-12-11T09:24:18Z", "format": "pickle", "info": {"learned": 14108, "snapshot": "daily, by the speed layer"}, "name": "online", "path": "hdfs://namenode:9000/models/coverage/online/v0002.pkl", "valid_from": "2025-12-09T00:00:00Z", "version": 2}
+------------------------------------------------------------------------
+== registry records (batch), as the compare job read them from HDFS
+[
+  {
+    "format": "spark_ml",
+    "path": "hdfs://namenode:9000/models/coverage/batch/v0001",
+    "valid_from": "2025-12-08T00:00:00Z",
+    "version": 1
+  }
+]
+------------------------------------------------------------------------
+== registry records (online), as the compare job read them from HDFS
+[
+  {
+    "format": "pickle",
+    "path": "hdfs://namenode:9000/models/coverage/online/v0001.pkl",
+    "valid_from": "2025-12-08T00:00:00Z",
+    "version": 1
+  },
+  {
+    "format": "pickle",
+    "path": "hdfs://namenode:9000/models/coverage/online/v0002.pkl",
+    "valid_from": "2025-12-09T00:00:00Z",
+    "version": 2
+  }
+]
+------------------------------------------------------------------------
+== stream job: out/stream_summary.json
+{
+  "clock": "2025-12-09T00:00:00Z",
+  "counts": {
+    "batch_models_loaded": 1,
+    "batches": 100,
+    "labels": 22,
+    "learned": 22,
+    "missing_verdict_days": 0,
+    "posts": 22039,
+    "predictions": 29,
+    "quakes": 31
+  },
+  "ended": true,
+  "latency_real_s": {
+    "max": 26.276916,
+    "median": 10.195957,
+    "p90": 17.668486
+  },
+  "online_learned_total": 14108,
+  "posts_in_memory": 19013,
+  "quakes_done": 30,
+  "quakes_known": 31,
+  "stopped_by": "end line",
+  "time": 1796981063.1904807,
+  "updated": "2026-12-11T09:24:23.190453Z"
+}
+------------------------------------------------------------------------
+== checks: out/compare.txt
+Replay 2025-12-08T00:00:00Z .. 2025-12-09T00:00:00Z (speed 360.0x, 5 min per file)
+released: {"files": 290, "labels": 22, "posts": 22039, "quakes": 31}
+features: 29 of 29 earthquakes equal in all columns (expected 29, from the stream 29, missing 0, extra 0, duplicates 0)
+differences per column: {"t0": 0, "window_complete": 0, "t0_base_per_min": 0, "t0_posts_60m": 0, "t15_posts_all": 0, "t15_posts": 0, "t15_authors": 0, "t15_lift": 0, "t15_peak_per_min": 0, "t15_peak_minute": 0, "t15_posts_place": 0, "t15_concurrent_quakes": 0, "place_terms": 0}
+predictions: 29 (Hive seismic.replay_predictions: 29 rows)
+delay, simulated minutes after T0+15: {"n": 29, "median": 58.742, "p90": 102.639, "max": 154.956, "min": 33.387}
+delay, real seconds: {"n": 29, "median": 10.196, "p90": 17.668, "max": 26.277, "min": 6.052}
+batch model: {"n": 29, "covered_share": 0.7931, "log_loss": 0.4063, "brier": 0.143, "accuracy": 0.7931, "auc": 0.7029}
+online model: {"n": 29, "covered_share": 0.7931, "log_loss": 0.4044, "brier": 0.1421, "accuracy": 0.7931, "auc": 0.7536}
+registry: 1 batch versions, 2 online versions
+------------------------------------------------------------------------
+== predictions: out/predictions.jsonl (every row names the batch version it used)
+id           T0 (UTC)            T0+15    emitted (sim)  real s batch v p_batch p_online learned
+us6000rt9a   2025-12-07 23:50:34 00:05:34 01:40:00         16.2       1   0.814    0.799   14086
+us6000rt9d   2025-12-07 23:55:02 00:10:02 02:45:00         26.3       1   0.808    0.825   14086
+us6000rt9q   2025-12-08 00:31:56 00:46:56 02:45:00         20.4       1   0.548    0.501   14087
+us6000rt9w   2025-12-08 00:56:50 01:11:50 02:45:00         16.3       1   0.835    0.800   14087
+us6000rta5   2025-12-08 01:32:21 01:47:21 03:30:00         17.7       1   0.578    0.535   14088
+us6000rtah   2025-12-08 02:27:14 02:42:14 03:30:00          8.5       1   0.548    0.524   14089
+us6000rtbw   2025-12-08 07:19:02 07:34:02 08:25:00          8.8       1   0.563    0.549   14092
+us6000rtch   2025-12-08 10:21:33 10:36:33 11:20:00          7.3       1   0.978    0.983   14094
+us6000rtcw   2025-12-08 11:24:54 11:39:54 12:25:00          7.9       1   0.903    0.892   14095
+us6000rtd3   2025-12-08 11:59:13 12:14:13 13:05:00          9.1       1   0.568    0.539   14095
+us7000rmsx   2025-12-08 12:19:42 12:34:42 13:50:00         13.4       1   0.566    0.593   14095
+us6000rtd7   2025-12-08 12:19:46 12:34:46 13:50:00         13.4       1   0.577    0.587   14095
+us6000rtdj   2025-12-08 13:18:26 13:33:26 14:25:00          9.4       1   0.586    0.550   14097
+us6000rtdt   2025-12-08 14:15:09 14:30:09 15:10:00          6.8       1   1.000    1.000   14097
+us6000rtdz   2025-12-08 14:33:39 14:48:39 16:00:00         12.1       1   1.000    1.000   14097
+us7000rmt1   2025-12-08 14:42:48 14:57:48 16:00:00         10.4       1   0.686    0.705   14097
+us6000rtee   2025-12-08 15:57:56 16:12:56 17:05:00          8.7       1   1.000    1.000   14098
+us6000rtfx   2025-12-08 17:45:35 18:00:35 18:40:00          6.9       1   0.680    0.725   14099
+us6000rtfz   2025-12-08 17:58:28 18:13:28 19:20:00         11.3       1   0.999    1.000   14099
+us6000rtg8   2025-12-08 18:41:15 18:56:15 19:55:00         10.2       1   0.711    0.620   14100
+us6000rtgd   2025-12-08 18:56:28 19:11:28 19:55:00          7.7       1   0.999    0.999   14100
+us7000rmts   2025-12-08 19:01:10 19:16:10 20:35:00         13.3       1   0.999    0.999   14100
+us6000rthp   2025-12-08 20:31:36 20:46:36 21:20:00          6.1       1   0.698    0.724   14102
+us6000rthl   2025-12-08 20:39:39 20:54:39 21:55:00         10.5       1   0.676    0.723   14106
+us7000rmu1   2025-12-08 21:15:47 21:30:47 22:35:00         10.5       1   0.690    0.742   14106
+us7000rmu3   2025-12-08 21:24:31 21:39:31 22:35:00          9.7       1   0.999    1.000   14106
+us6000rtie   2025-12-08 21:52:41 22:07:41 23:10:00         11.0       1   0.999    1.000   14106
+us6000rtin   2025-12-08 22:07:18 22:22:18 23:10:00          8.5       1   0.999    1.000   14106
+us7000rmtw   2025-12-08 22:57:17 23:12:17 23:55:00          7.6       1   0.700    0.703   14108
+
+Note: us6000rt9d (T0 2025-12-07 23:55) was computed at the simulated clock 02:45, because the stream
+was still busy with its first Spark jobs. Its 24-hour baseline starts on 2025-12-06, before clock - 25 h;
+the bot verdicts of that day are now read as well (speed.verdict_days). In the run before this fix it
+was the one earthquake of 29 whose features differed (5 bot posts of 2025-12-06 counted as people).

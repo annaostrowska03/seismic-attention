@@ -1,0 +1,34 @@
+Test cases: REP-F-02, REP-F-04 (host, Python 3.12, no Java: the Spark part of the contract is skipped here and runs in 07, 08 and CI)
+Command:    python -m pytest -v -rs tests/test_replay_models.py tests/test_model_contract.py tests/test_model_contract_spark.py tests/test_replay_controller.py
+Run at:     2026-12-11 10:30:25 (local time), 8 s
+Exit code:  0
+------------------------------------------------------------------------
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\micha\Desktop\BigData Seismic\seismic-attention\.venv\Scripts\python.exe
+rootdir: C:\Users\micha\Desktop\BigData Seismic\seismic-attention
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.5
+collecting ... collected 18 items / 1 skipped
+
+tests/test_replay_models.py::test_metrics PASSED                         [  5%]
+tests/test_replay_models.py::test_prequential_uses_labels_only_after_they_arrive PASSED [ 11%]
+tests/test_replay_models.py::test_registry_versions_and_valid_from PASSED [ 16%]
+tests/test_replay_models.py::test_lightgbm_format_trains_predicts_and_round_trips PASSED [ 22%]
+tests/test_replay_models.py::test_forbidden_columns_are_refused PASSED   [ 27%]
+tests/test_replay_models.py::test_jsonl_sink PASSED                      [ 33%]
+tests/test_model_contract.py::test_model_code_runs_on_python38 PASSED    [ 38%]
+tests/test_model_contract.py::test_batch_inputs_are_known_at_t15 PASSED  [ 44%]
+tests/test_model_contract.py::test_online_inputs_are_known_at_t15 PASSED [ 50%]
+tests/test_model_contract.py::test_online_model_gives_probabilities_and_learns PASSED [ 55%]
+tests/test_model_contract.py::test_online_model_survives_pickle PASSED   [ 61%]
+tests/test_model_contract.py::test_online_model_is_fast_enough PASSED    [ 66%]
+tests/test_model_contract.py::test_python38_check_finds_new_syntax PASSED [ 72%]
+tests/test_replay_controller.py::test_parse_time_formats PASSED          [ 77%]
+tests/test_replay_controller.py::test_between_is_open_on_the_left PASSED [ 83%]
+tests/test_replay_controller.py::test_reset_refuses_other_folders PASSED [ 88%]
+tests/test_replay_controller.py::test_preload_steps_and_end PASSED       [ 94%]
+tests/test_replay_controller.py::test_advance_waits_for_simulated_time PASSED [100%]
+
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_model_contract_spark.py:13: Java not found - run Spark tests with: python scripts/run_spark_tests.py
+======================== 18 passed, 1 skipped in 6.88s ========================
