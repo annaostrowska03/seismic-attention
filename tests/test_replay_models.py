@@ -1,46 +1,17 @@
-"""Placeholder models, metrics, test-then-train with delayed labels, registry and the JSON lines sink."""
+"""How the replay runs the models: metrics, test-then-train with delayed labels, the model registry (local
+files; on HDFS see test_model_contract_spark.py), the LightGBM path and the JSON lines sink.
+The models themselves are checked in test_model_contract*.py."""
 import json
 import math
-import random
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 
 import pytest
 
-from seismic_attention.replay.models import (FEATURES, BatchLogistic, OnlineLogistic, auc, load_model,
-                                             model_input, prequential, scores)
-from seismic_attention.replay.registry import Registry
+from seismic_attention.model import contract
+from seismic_attention.replay.models import auc, predict_batch, prequential, scores, train_batch
+from seismic_attention.replay.registry import LocalFiles, Registry
 from seismic_attention.replay.serving import PREDICTION_FIELDS, JsonlSink
-
-
-def true_score(x):
-    return -6 + 0.8 * x["mag"] + 1.2 * x["log_place"]
-
-
-def synthetic(n, seed=7):
-    """Coverage more likely with more place-name posts and a higher magnitude (true_score)."""
-    rng = random.Random(seed)
-    xs, ys = [], []
-    for _ in range(n):
-        row = {"mag": rng.uniform(4.5, 7.5), "t15_posts": rng.randint(0, 300), "t15_lift": rng.uniform(0, 20),
-               "t15_posts_place": rng.randint(0, 40), "t0_posts_60m": rng.randint(0, 50),
-               "t15_concurrent_quakes": rng.randint(0, 3)}
-        x = model_input(row)
-        xs.append(x)
-        ys.append(int(rng.random() < 1 / (1 + math.exp(-true_score(x)))))
-    return xs, ys
-
-
-def best_auc(xs, ys):
-    """AUC of the true model: no model can do better on average."""
-    return auc([true_score(x) for x in xs], ys)
-
-
-def test_model_input():
-    x = model_input({"mag": 6.1, "t15_posts": 9, "t15_lift": None, "t15_posts_place": 0, "t0_posts_60m": 3,
-                     "t15_concurrent_quakes": 25})
-    assert set(x) == set(FEATURES)
-    assert x["log_posts"] == pytest.approx(math.log(10)) and x["log_lift"] == 0.0
-    assert x["concurrent"] == 10.0  # capped
 
 
 def test_metrics():
@@ -52,31 +23,8 @@ def test_metrics():
     assert s["log_loss"] == pytest.approx(round(-(math.log(0.9) + math.log(0.8)) / 2, 4))
 
 
-def test_batch_model_learns_and_round_trips():
-    xs, ys = synthetic(3000)
-    model = BatchLogistic().fit(xs[:2000], ys[:2000])
-    held_out = auc([model.predict_proba(x) for x in xs[2000:]], ys[2000:])
-    assert held_out > best_auc(xs[2000:], ys[2000:]) - 0.02
-    assert model.weights["log_place"] > 0 and model.weights["mag"] > 0
-    again = load_model(json.loads(json.dumps(model.to_dict())))
-    assert [again.predict_proba(x) for x in xs[:20]] == [model.predict_proba(x) for x in xs[:20]]
-
-
-def test_online_model_learns_and_round_trips():
-    xs, ys = synthetic(3000, seed=3)
-    model = OnlineLogistic()
-    before = model.predict_proba_one(xs[0])
-    assert before == 0.5
-    for x, y in zip(xs[:2000], ys[:2000]):
-        model.learn_one(x, y)
-    assert auc([model.predict_proba_one(x) for x in xs[2000:]], ys[2000:]) > best_auc(xs[2000:], ys[2000:]) - 0.02
-    again = load_model(json.loads(json.dumps(model.to_dict())))
-    assert again.n == 2000
-    assert again.predict_proba_one(xs[5]) == model.predict_proba_one(xs[5])
-
-
 class Recorder:
-    """Records what an online model saw, in order."""
+    """Records what an online model saw, in order (River interface)."""
 
     def __init__(self):
         self.calls = []
@@ -84,7 +32,7 @@ class Recorder:
 
     def predict_proba_one(self, x):
         self.calls.append(("predict", x["id"], self.n))
-        return 0.5
+        return {False: 0.5, True: 0.5}
 
     def learn_one(self, x, y):
         self.n += 1
@@ -98,27 +46,66 @@ def test_prequential_uses_labels_only_after_they_arrive():
     quakes = [quake("a", 0, 1), quake("b", 60, 0), quake("c", 48 * 60 - 15, 1), quake("d", 50 * 60, None),
               quake("e", 4 * 24 * 60, 1)]
     model = Recorder()
-    predictions, pending = prequential(quakes, model, until=t + timedelta(days=3))
+    predictions, pending, learned = prequential(quakes, model, until=t + timedelta(days=3))
     # a and b are learnt 48 h later; c is predicted exactly when a's label arrives: the label comes first
-    assert model.calls == [("predict", "a", 0), ("predict", "b", 0), ("learn", "a", 1), ("predict", "c", 1),
-                           ("learn", "b", 0), ("predict", "d", 2)]
+    assert model.calls == [("predict", "a", 0), ("predict", "b", 0), ("learn", "a", True), ("predict", "c", 1),
+                           ("learn", "b", False), ("predict", "d", 2)]
     assert [p[0] for p in predictions] == ["a", "b", "c", "d"]  # e is after `until`
     assert pending == ["c"]  # labelled, but known only after `until`; d has no label
+    assert learned == 2
 
 
 def test_registry_versions_and_valid_from(tmp_path):
-    registry = Registry(tmp_path / "registry")
-    assert registry.latest("batch") is None
-    v1 = registry.register("batch", {"kind": "x", "w": 1}, "2025-12-05T00:00:00Z", {"n_train": 10})
-    v2 = registry.register("batch", {"kind": "x", "w": 2}, "2025-12-06T00:00:00Z", {"n_train": 12})
+    registry = Registry(str(tmp_path / "models"), LocalFiles())
+    assert registry.latest("online") is None and registry.versions("online") == []
+    v1 = registry.register("online", {"w": 1}, "pickle", "2025-12-05T00:00:00Z", {"learned": 10})
+    v2 = registry.register("online", {"w": 2}, "pickle", "2025-12-06T00:00:00Z", {"learned": 12})
     assert (v1, v2) == (1, 2)
-    assert registry.latest("batch")["version"] == 2
-    assert registry.latest("batch", at="2025-12-05T23:59:00Z")["version"] == 1  # not used before valid_from
-    assert registry.latest("batch", at="2025-12-04T12:00:00Z") is None
-    assert registry.load("batch", 2)["model"] == {"kind": "x", "w": 2}
-    assert [r["info"]["n_train"] for r in registry.versions("batch")] == [10, 12]
-    with pytest.raises(FileNotFoundError):
-        registry.load("batch", 3)
+    assert registry.latest("online")["version"] == 2
+    assert registry.latest("online", at="2025-12-05T23:59:00Z")["version"] == 1  # not used before valid_from
+    assert registry.latest("online", at="2025-12-04T12:00:00Z") is None
+    assert registry.load(registry.latest("online")) == {"w": 2}
+    assert [r["info"]["learned"] for r in registry.versions("online")] == [10, 12]
+    # the record is written last and no temporary file is left
+    assert sorted(p.name for p in (tmp_path / "models" / "online").iterdir()) == [
+        "v0001.json", "v0001.pkl", "v0002.json", "v0002.pkl"]
+    # another reader (the speed layer) sees a version as soon as its record exists
+    assert Registry(str(tmp_path / "models")).latest("online")["version"] == 2
+    with pytest.raises(ValueError):
+        registry.register("online", {}, "csv", "2025-12-07T00:00:00Z")
+    assert registry.clear() and registry.versions("online") == []
+
+
+def lightgbm_stub():
+    """A batch model in the LightGBM format (the alternative of batch_model.py), as Anna could write it."""
+    import lightgbm
+
+    def train_lightgbm(features, covered):
+        params = {"objective": "binary", "num_leaves": 7, "learning_rate": 0.1, "verbose": -1, "seed": 1}
+        return lightgbm.train(params, lightgbm.Dataset(features, covered), num_boost_round=40)
+
+    return SimpleNamespace(FORMAT="lightgbm", INPUT_COLUMNS=["mag", "t15_posts", "t15_lift", "place_region"],
+                           train_lightgbm=train_lightgbm)
+
+
+def test_lightgbm_format_trains_predicts_and_round_trips(tmp_path):
+    rows = contract.synthetic_rows(1500, seed=4)
+    train, test = rows[:1000], contract.without(rows[1000:])
+    fmt, model, info = train_batch(None, train, module=lightgbm_stub())
+    assert fmt == "lightgbm" and info["columns"] == ["mag", "t15_posts", "t15_lift", "place_region"]
+    ps = predict_batch(None, fmt, model, info["columns"], test)
+    assert sorted(ps) == sorted(r["id"] for r in test) and all(0 <= p <= 1 for p in ps.values())
+    assert auc([ps[r["id"]] for r in test], [int(r[contract.LABEL]) for r in rows[1000:]]) > 0.6
+    registry = Registry(str(tmp_path / "models"), LocalFiles())
+    version = registry.register("batch", model, fmt, "2025-12-05T00:00:00Z", info)
+    again = registry.load(registry.latest("batch"))
+    assert version == 1 and predict_batch(None, fmt, again, info["columns"], test) == pytest.approx(ps)
+
+
+def test_forbidden_columns_are_refused():
+    stub = SimpleNamespace(FORMAT="lightgbm", INPUT_COLUMNS=["mag", "eda_t60_posts"], train_lightgbm=None)
+    with pytest.raises(ValueError, match="T0 \\+ 60"):
+        train_batch(None, contract.synthetic_rows(10), module=stub)
 
 
 def test_jsonl_sink(tmp_path):

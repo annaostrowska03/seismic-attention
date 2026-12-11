@@ -1,196 +1,70 @@
-"""Placeholder models of the replay (docs/replay.md, section 4), metrics and test-then-train.
+"""How the replay runs the media-coverage models (docs/replay.md, section 4), metrics and test-then-train.
 
-They stand in for the real models until those exist - the batch GBM (Anna, #19) and the River model
-(Norbert, #20) - and have the same interfaces, so a real model replaces them without other changes:
-    batch:  fit(xs, ys) once per simulated day on all labels known then; predict_proba(x)
-    online: predict_proba_one(x) and learn_one(x, y), as in River; learns every label when it arrives
-Both are logistic regressions on the inputs of ``model_input``. Pure Python: the Spark image has no numpy.
+The models are in seismic_attention.model: batch_model.py (Anna, #19) and online_model.py (Norbert, #20);
+what they get and return is in model/contract.py. This module only runs them:
+    batch:  train_batch() in the batch layer (Spark ML trains on the cluster, LightGBM on the driver),
+            predict_batch() in the speed layer, for the earthquakes due in a micro-batch
+    online: predict_online() and learn_online(), one earthquake at a time on the driver (River)
+No Python model code runs on the executors: Spark ML stays in the JVM and the probability is taken out of
+its vector with vector_to_array (the Spark workers have no numpy).
 
 The target is the media-coverage label (``covered``, GDELT within 48 h, src/seismic_attention/labels.py);
 it is known 48 hours after T0, so in the replay a label arrives long after the prediction.
 """
 import math
+import time
 from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
-FEATURES = ("mag", "log_posts", "log_lift", "log_place", "log_before", "concurrent")
-CONCURRENT_CAP = 10
+from seismic_attention.model import batch_model, contract
+
+# ---------------------------------------------------------------- batch model (batch_model.py)
 
 
-def _log1p(value) -> float:
-    return math.log1p(max(float(value or 0.0), 0.0))
+def train_batch(spark, rows: List[Mapping], module=batch_model) -> Tuple[str, object, Dict]:
+    """Train the batch model on ``rows`` (contract.model_row plus ``covered``).
+    Returns (format, fitted model, info: format, columns, n_train, fit_seconds)."""
+    columns = list(module.INPUT_COLUMNS)
+    contract.check_columns(columns)
+    started = time.time()
+    if module.FORMAT == "spark_ml":
+        frame = contract.to_spark(spark, rows, label=True).select(contract.KEY, *columns, contract.LABEL)
+        model = module.train(frame)
+    elif module.FORMAT == "lightgbm":
+        import pandas as pd
+
+        covered = pd.Series([int(r[contract.LABEL]) for r in rows], name=contract.LABEL)
+        model = module.train_lightgbm(contract.to_pandas(rows, columns), covered)
+    else:
+        raise ValueError(f"batch_model.FORMAT must be 'spark_ml' or 'lightgbm', not {module.FORMAT!r}")
+    info = {"format": module.FORMAT, "columns": columns, "n_train": len(rows),
+            "fit_seconds": round(time.time() - started, 1)}
+    return module.FORMAT, model, info
 
 
-def model_input(row: Mapping) -> Dict[str, float]:
-    """Features known at T0+15 (a row of the feature table or of the stream, plus ``mag``) -> model inputs."""
-    return {
-        "mag": float(row["mag"]),
-        "log_posts": _log1p(row.get("t15_posts")),
-        "log_lift": _log1p(row.get("t15_lift")),  # NULL lift (no human posts in the 24 h before) -> 0
-        "log_place": _log1p(row.get("t15_posts_place")),
-        "log_before": _log1p(row.get("t0_posts_60m")),
-        "concurrent": float(min(row.get("t15_concurrent_quakes") or 0, CONCURRENT_CAP)),
-    }
+def predict_batch(spark, fmt: str, model, columns: Sequence[str], rows: List[Mapping]) -> Dict[str, float]:
+    """P(covered) from the batch model for every row (contract.model_row), by id."""
+    if not rows:
+        return {}
+    if fmt == "spark_ml":
+        from pyspark.ml.functions import vector_to_array
+
+        frame = contract.to_spark(spark, rows).select(contract.KEY, *columns)
+        out = model.transform(frame).select(contract.KEY, vector_to_array("probability").getItem(1).alias("p"))
+        return {r[contract.KEY]: float(r["p"]) for r in out.collect()}
+    if fmt == "lightgbm":
+        ps = model.predict(contract.to_pandas(rows, columns))
+        return {row[contract.KEY]: float(p) for row, p in zip(rows, ps)}
+    raise ValueError(f"unknown model format {fmt!r}")
 
 
-def sigmoid(z: float) -> float:
-    if z >= 0:
-        return 1.0 / (1.0 + math.exp(-z))
-    e = math.exp(z)
-    return e / (1.0 + e)
+# ---------------------------------------------------------------- online model (online_model.py, River)
+
+def predict_online(model, x: Mapping[str, float]) -> float:
+    return contract.p_covered(model.predict_proba_one(x))
 
 
-def _solve(matrix: List[List[float]], vector: List[float]) -> List[float]:
-    """Gaussian elimination with partial pivoting (small systems)."""
-    n = len(vector)
-    a = [row[:] + [vector[i]] for i, row in enumerate(matrix)]
-    for col in range(n):
-        pivot = max(range(col, n), key=lambda r: abs(a[r][col]))
-        a[col], a[pivot] = a[pivot], a[col]
-        if abs(a[col][col]) < 1e-12:
-            raise ValueError("singular system")
-        for r in range(col + 1, n):
-            factor = a[r][col] / a[col][col]
-            for c in range(col, n + 1):
-                a[r][c] -= factor * a[col][c]
-    solution = [0.0] * n
-    for r in range(n - 1, -1, -1):
-        solution[r] = (a[r][n] - sum(a[r][c] * solution[c] for c in range(r + 1, n))) / a[r][r]
-    return solution
-
-
-class BatchLogistic:
-    """Placeholder batch model: L2-regularised logistic regression on standardised inputs, fitted with
-    Newton steps (a few seconds for 15,000 earthquakes in pure Python)."""
-
-    kind = "batch_logistic"
-
-    def __init__(self, l2: float = 1.0, max_iter: int = 50, tol: float = 1e-9):
-        self.l2, self.max_iter, self.tol = l2, max_iter, tol
-        self.mean: Dict[str, float] = {}
-        self.std: Dict[str, float] = {}
-        self.weights: Dict[str, float] = {}
-        self.bias = 0.0
-        self.iterations = 0
-
-    def _row(self, x: Mapping[str, float]) -> List[float]:
-        return [(x[f] - self.mean[f]) / self.std[f] for f in FEATURES]
-
-    def fit(self, xs: Sequence[Mapping[str, float]], ys: Sequence[int]) -> "BatchLogistic":
-        if not xs:
-            raise ValueError("no training examples")
-        n = len(xs)
-        for f in FEATURES:
-            values = [x[f] for x in xs]
-            mean = sum(values) / n
-            std = math.sqrt(sum((v - mean) ** 2 for v in values) / n)
-            self.mean[f], self.std[f] = mean, (std if std > 0 else 1.0)
-        rows = [[1.0] + self._row(x) for x in xs]
-        d = len(FEATURES) + 1
-        w = [0.0] * d
-        for iteration in range(1, self.max_iter + 1):
-            grad = [0.0] * d
-            hess = [[0.0] * d for _ in range(d)]
-            for r, y in zip(rows, ys):
-                p = sigmoid(sum(wi * ri for wi, ri in zip(w, r)))
-                g, s = p - y, p * (1.0 - p)
-                for i in range(d):
-                    grad[i] += g * r[i]
-                    si = s * r[i]
-                    hi = hess[i]
-                    for j in range(i, d):
-                        hi[j] += si * r[j]
-            for i in range(d):
-                for j in range(i):
-                    hess[i][j] = hess[j][i]
-            for i in range(1, d):  # no penalty on the intercept
-                grad[i] += self.l2 * w[i]
-                hess[i][i] += self.l2
-            step = _solve(hess, grad)
-            w = [wi - si for wi, si in zip(w, step)]
-            self.iterations = iteration
-            if max(abs(s) for s in step) < self.tol:
-                break
-        self.bias = w[0]
-        self.weights = dict(zip(FEATURES, w[1:]))
-        return self
-
-    def predict_proba(self, x: Mapping[str, float]) -> float:
-        z = self.bias + sum(self.weights[f] * v for f, v in zip(FEATURES, self._row(x)))
-        return sigmoid(z)
-
-    def to_dict(self) -> Dict:
-        return {"kind": self.kind, "features": list(FEATURES), "l2": self.l2, "mean": self.mean,
-                "std": self.std, "weights": self.weights, "bias": self.bias, "iterations": self.iterations}
-
-    @classmethod
-    def from_dict(cls, data: Mapping) -> "BatchLogistic":
-        model = cls(l2=data["l2"])
-        model.mean, model.std = dict(data["mean"]), dict(data["std"])
-        model.weights, model.bias = dict(data["weights"]), data["bias"]
-        model.iterations = data.get("iterations", 0)
-        return model
-
-
-class OnlineLogistic:
-    """Placeholder online model: logistic regression learned one example at a time (AdaGrad) after a
-    running standard scaler (the River pipeline StandardScaler | LogisticRegression, in plain Python)."""
-
-    kind = "online_logistic"
-
-    def __init__(self, lr: float = 0.3, l2: float = 1e-4):
-        self.lr, self.l2 = lr, l2
-        self.n = 0
-        self.mean = {f: 0.0 for f in FEATURES}
-        self.m2 = {f: 0.0 for f in FEATURES}  # Welford sums of squares
-        self.weights = {f: 0.0 for f in FEATURES}
-        self.bias = 0.0
-        self.g2 = {f: 0.0 for f in FEATURES}
-        self.g2_bias = 0.0
-
-    def _scaled(self, x: Mapping[str, float]) -> Dict[str, float]:
-        out = {}
-        for f in FEATURES:
-            var = self.m2[f] / self.n if self.n > 1 else 0.0
-            out[f] = (x[f] - self.mean[f]) / math.sqrt(var) if var > 0 else 0.0
-        return out
-
-    def predict_proba_one(self, x: Mapping[str, float]) -> float:
-        xs = self._scaled(x)
-        return sigmoid(self.bias + sum(self.weights[f] * xs[f] for f in FEATURES))
-
-    def learn_one(self, x: Mapping[str, float], y: int) -> None:
-        self.n += 1  # scaler first, then the model on the scaled example (as a River pipeline)
-        for f in FEATURES:
-            delta = x[f] - self.mean[f]
-            self.mean[f] += delta / self.n
-            self.m2[f] += delta * (x[f] - self.mean[f])
-        xs = self._scaled(x)
-        g = sigmoid(self.bias + sum(self.weights[f] * xs[f] for f in FEATURES)) - y
-        for f in FEATURES:
-            gw = g * xs[f] + self.l2 * self.weights[f]
-            self.g2[f] += gw * gw
-            self.weights[f] -= self.lr * gw / (math.sqrt(self.g2[f]) + 1e-8)
-        self.g2_bias += g * g
-        self.bias -= self.lr * g / (math.sqrt(self.g2_bias) + 1e-8)
-
-    def to_dict(self) -> Dict:
-        return {"kind": self.kind, "features": list(FEATURES), "lr": self.lr, "l2": self.l2, "n": self.n,
-                "mean": self.mean, "m2": self.m2, "weights": self.weights, "bias": self.bias,
-                "g2": self.g2, "g2_bias": self.g2_bias}
-
-    @classmethod
-    def from_dict(cls, data: Mapping) -> "OnlineLogistic":
-        model = cls(lr=data["lr"], l2=data["l2"])
-        model.n = data["n"]
-        for name in ("mean", "m2", "weights", "g2"):
-            setattr(model, name, dict(data[name]))
-        model.bias, model.g2_bias = data["bias"], data["g2_bias"]
-        return model
-
-
-def load_model(data: Mapping):
-    kinds = {BatchLogistic.kind: BatchLogistic, OnlineLogistic.kind: OnlineLogistic}
-    return kinds[data["kind"]].from_dict(data)
+def learn_online(model, x: Mapping[str, float], covered) -> None:
+    model.learn_one(x, bool(covered))
 
 
 # ---------------------------------------------------------------- metrics (probability p of "covered")
@@ -239,15 +113,16 @@ def scores(ps: Sequence[float], ys: Sequence[int]) -> Dict[str, Optional[float]]
 # ---------------------------------------------------------------- test-then-train with delayed labels
 
 def prequential(quakes: Iterable[Tuple[str, object, Mapping[str, float], Optional[int], object]],
-                model, until=None) -> Tuple[List[Tuple[str, float, Optional[int]]], List[str]]:
+                model, until=None) -> Tuple[List[Tuple[str, float, Optional[int]]], List[str], int]:
     """Test-then-train in time order, as the replay does it: every earthquake is predicted when its
     features are known (``predict_at``, T0+15) and learnt only when its label arrives (``label_at``,
     T0+48 h). At equal times the label comes first (it is known at that moment).
 
-    quakes: (id, predict_at, x, y, label_at); y None = no label. ``until`` (the start of a replay):
-    predictions before it and labels known at or before it are processed, as the replay releases the
-    rest; labels arriving later stay pending. Returns the predictions (id, p, y) and the ids whose label
-    is still pending at ``until``.
+    quakes: (id, predict_at, x, y, label_at); x = the online model's input (online_model.features),
+    y None = no label. ``until`` (the start of a replay): predictions before it and labels known at or
+    before it are processed, as the replay releases the rest; labels arriving later stay pending.
+    Returns the predictions (id, p, y), the ids whose label is still pending at ``until`` and the number
+    of labels learnt.
     """
     events = []
     for qid, predict_at, x, y, label_at in quakes:
@@ -259,9 +134,9 @@ def prequential(quakes: Iterable[Tuple[str, object, Mapping[str, float], Optiona
     predictions, learned = [], set()
     for _, kind, qid, x, y in events:
         if kind == 1:
-            predictions.append((qid, model.predict_proba_one(x), y))
+            predictions.append((qid, predict_online(model, x), y))
         else:
-            model.learn_one(x, y)
+            learn_online(model, x, y)
             learned.add(qid)
     pending = [qid for qid, _, y in predictions if y is not None and qid not in learned]
-    return predictions, pending
+    return predictions, pending, len(learned)
