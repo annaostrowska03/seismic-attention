@@ -7,8 +7,9 @@ simulated midnight. Dates come from data/processed/replay/state.json (written by
 init:
   - empties the HDFS outputs of an earlier run (predictions, stream features, checkpoint, model registry)
   - input of the controller (data/processed/replay/input): posts indexed from 26 h before the start to
-    the end (posts.tsv, from the curated table), earthquakes (quakes.jsonl, the same earthquakes and
-    place data as the feature table), labels that become known during the replay (labels.jsonl)
+    the end (posts.tsv: the raw lines of /raw/bsky as NiFi stored them, copies included; the stream drops
+    the copies), earthquakes (quakes.jsonl, the same earthquakes and place data as the feature table),
+    labels that become known during the replay (labels.jsonl)
   - author tables until=<day> for the start day and the 2 days before (the stream's first baselines)
   - batch model v1 (src/seismic_attention/model/batch_model.py): trained on the labels known at the start
     (T0 + 48 h <= start), saved to the registry hdfs:///models/coverage/batch
@@ -48,6 +49,7 @@ from spark_bsky_features import period_quakes  # noqa: E402
 
 HDFS = "hdfs://namenode:9000"
 POSTS = f"{HDFS}/curated/bsky/posts"
+RAW_POSTS = f"{HDFS}/raw/bsky"  # the daily files of the Bluesky flow: date=<day>/<day>.jsonl
 USGS = f"{HDFS}/history/usgs_history"
 LABELS = f"{HDFS}/curated/coverage_labels"
 FEATURES = f"{HDFS}/curated/bsky/quake_features"
@@ -146,17 +148,19 @@ def warm_start(rows, start):
 
 
 def export_input(spark, start, end, rows, folder):
-    """posts.tsv, quakes.jsonl and labels.jsonl for the controller."""
+    """posts.tsv (raw lines, copies included), quakes.jsonl and labels.jsonl for the controller."""
     folder.mkdir(parents=True, exist_ok=True)
     low, high = start - PRELOAD, end
     stamp = F.date_format("indexed_ts", "yyyy-MM-dd'T'HH:mm:ss.SSSSSS'Z'")
-    raw = F.to_json(F.struct(
-        "uri", F.col("created_at_raw").alias("createdAt"), F.col("indexed_at_raw").alias("indexedAt"), "text",
-        "langs", "did", F.col("author_created_raw").alias("author_created"), "reply", "likes", "reposts"))
-    posts = (spark.read.parquet(POSTS)
-             .where((F.col("indexed_ts") > F.lit(iso(low)).cast("timestamp"))
+    # the lines as NiFi stored them, unchanged; released at their indexedAt, parsed as in the batch job
+    posts = (spark.read.option("recursiveFileLookup", "true").option("pathGlobFilter", "*.jsonl").text(RAW_POSTS)
+             .select(F.col("value").alias("line"), F.input_file_name().alias("file"),
+                     F.get_json_object("value", "$.uri").alias("uri"),
+                     F.to_timestamp(F.get_json_object("value", "$.indexedAt")).alias("indexed_ts"))
+             .where(F.col("uri").isNotNull()
+                    & (F.col("indexed_ts") > F.lit(iso(low)).cast("timestamp"))
                     & (F.col("indexed_ts") <= F.lit(iso(high)).cast("timestamp")))
-             .orderBy("indexed_ts", "uri").select(stamp.alias("t"), raw.alias("line")).collect())
+             .orderBy("indexed_ts", "uri", "file").select(stamp.alias("t"), "uri", "line").collect())
     with open(folder / "posts.tsv", "w", encoding="utf-8", newline="\n") as f:
         for r in posts:
             f.write(f"{r['t']}\t{r['line']}\n")
@@ -176,7 +180,8 @@ def export_input(spark, start, end, rows, folder):
         for r in labels:
             f.write(json.dumps({"id": r["id"], "t0": iso(r["t0"]), "known_at": iso(r["t0"] + LABEL_DELAY),
                                 "covered": bool(r["covered"])}) + "\n")
-    return {"posts": len(posts), "quakes": len(quakes), "labels": len(labels)}
+    return {"post_lines": len(posts), "posts": len({r["uri"] for r in posts}), "quakes": len(quakes),
+            "labels": len(labels)}
 
 
 def report(name, summary):

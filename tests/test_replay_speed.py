@@ -5,7 +5,8 @@ Checks: features equal to the batch function on the same posts; clock lines that
 not move the clock early; earthquakes before the start are not predicted; the batch model version is
 chosen by valid_from; labels are learnt only when they arrive, also for earthquakes predicted before
 the start (pending.json); every prediction keeps T0, T0+15 and when it came out; an earthquake computed
-late still gets the bot verdicts of its whole baseline.
+late still gets the bot verdicts of its whole baseline; copies of posts (in a file, or a file delivered
+again) are counted and dropped, one post per uri is kept.
 
 Needs Java; run in the Spark container with: python scripts/run_spark_tests.py -k replay_speed
 Must stay compatible with Python 3.8 (Spark containers).
@@ -174,6 +175,8 @@ def test_speed_layer_matches_batch(spark, tmp_path):
     assert layer.clock == START
     feed(batches[1], 2)
     assert layer.clock == START + timedelta(minutes=10)
+    feed([p for _, p in posts[:50]], 99)  # NiFi delivers the start of a file again: every line a repeat,
+    # some of them already gone from memory (older than clock - 25 h)
     for i, lines in enumerate(batches[3:], start=3):
         feed(lines, i)
     assert layer.ended and layer.clock == START + timedelta(hours=4)
@@ -197,6 +200,14 @@ def test_speed_layer_matches_batch(spark, tmp_path):
     for qid, row in stream.items():
         assert row == expected[qid], qid
     assert stream["q_a"]["t15_posts"] > 0 and stream["q_a"]["t15_concurrent_quakes"] == 1
+
+    # --- explicit deduplication: arrived = repeats + kept, one post per uri
+    released = [json.loads(line)["uri"] for lines in batches for line in lines if '"uri"' in line]
+    assert len(released) - len(set(released)) == 1  # the copy of posts[5]; posts indexed after the end never come
+    dedup = layer.summary()["post_lines"]
+    assert dedup["arrived"] == len(released) + 50 and dedup["repeats"] == 1 + 50
+    assert dedup["kept"] == len(set(released))
+    assert dedup["kept_in_period"] == batch_posts.where(F.col("uri").isin(sorted(set(released)))).count()
 
     # --- predictions
     predictions = {p["id"]: p for p in map(json.loads,

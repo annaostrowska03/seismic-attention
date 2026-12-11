@@ -1,9 +1,10 @@
 """Speed layer of the replay (docs/replay.md, section 3): what the stream job does with every
 micro-batch of lines from the Kafka topic "replay" (line types: see controller.py).
 
-1. Posts get the same parsing and flags as in the batch layer (RAW_SCHEMA, add_flags). The layer keeps
-   the posts of the last 25 hours in memory (all that an earthquake's windows need), one per uri: the
-   copies of a post are the same in every column used.
+1. Posts arrive as the raw lines of the daily files, copies included, and get the same parsing and flags
+   as in the batch layer (RAW_SCHEMA, add_flags). The first copy of a post (uri) is kept, later ones are
+   counted and dropped: arrived = repeats + kept. The layer keeps the posts of the last 25 hours in memory
+   (all that an earthquake's windows need).
 2. Earthquakes (with their place names, places.place_terms as in the batch table) and labels are kept
    on the driver.
 3. The clock: "replay" lines are numbered; the clock is the newest one whose predecessors have all
@@ -20,7 +21,7 @@ from bisect import bisect_left
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Callable, Dict, Iterable, List, Optional
+from typing import Callable, Dict, Iterable, List, Optional, Set
 
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
@@ -59,6 +60,7 @@ LINE_SCHEMA = T.StructType(
 )
 POST_SCHEMA = ("uri string, did string, text string, t_event timestamp, indexed_ts timestamp, "
                "unrelated_candidate boolean")
+POST_COLUMNS = ["uri", "did", "text", "t_event", "indexed_ts", "unrelated_candidate"]  # = POST_SCHEMA
 QUAKE_SCHEMA = "id string, time timestamp, place_terms array<string>, place_regex string"
 WINDOW = timedelta(minutes=WINDOW_MIN)
 KEEP = timedelta(minutes=BASE_MIN + 60)  # posts older than clock - 25 h are not needed any more
@@ -89,6 +91,7 @@ class SpeedLayer:
         self.start = parse_time(state["start"])
         self.exclude_terms = load_keywords().exclude_terms
         self.posts: Dict[str, tuple] = {}  # uri -> POST_SCHEMA row
+        self.seen_uris: Set[str] = set()  # every post that arrived, also after it left memory: copies are dropped
         self.quakes: Dict[str, Dict] = {}
         self.beats: Dict[int, Dict] = {}  # arrived, waiting for their predecessors
         self.next_seq = 0
@@ -121,9 +124,7 @@ class SpeedLayer:
             events = parsed.where(F.col("uri").isNull()).select("quake", "label", "replay").collect()
         finally:
             parsed.unpersist()
-        for row in new_posts:
-            self.posts.setdefault(row["uri"], tuple(row))
-        self.counts["posts"] += len(new_posts)
+        self._keep_posts(new_posts)
         for event in events:
             if event["quake"] is not None:
                 self._add_quake(event["quake"].asDict())
@@ -142,8 +143,24 @@ class SpeedLayer:
                .withColumn("file_date", F.lit(None).cast("string"))
                .withColumn("n_copies", F.lit(1).cast("long")))
         flagged = add_flags(raw, PERIOD_START, PERIOD_END, exclude_terms=self.exclude_terms)
-        return (flagged.where("in_period")
-                .select("uri", "did", "text", "t_event", "indexed_ts", "unrelated_candidate").collect())
+        return flagged.select(*POST_COLUMNS, "in_period").collect()  # in the order of the lines
+
+    def _keep_posts(self, rows: List) -> None:
+        """Explicit deduplication. The raw files hold copies of posts (31% of the posts have at least one, all
+        equal in every field: docs/replay.md, section 8), and NiFi may deliver a file twice. The first copy of a uri
+        is kept, a later one is a repeat: post_lines = post_repeats + kept. The batch table keeps one copy
+        per uri too (preprocess.bluesky.deduplicate)."""
+        for row in rows:
+            self.counts["post_lines"] += 1
+            if row["uri"] in self.seen_uris:
+                self.counts["post_repeats"] += 1
+                continue
+            self.seen_uris.add(row["uri"])
+            if row["in_period"]:
+                self.posts[row["uri"]] = tuple(row[c] for c in POST_COLUMNS)
+                self.counts["posts"] += 1
+            else:
+                self.counts["posts_outside_period"] += 1
 
     def _add_quake(self, quake: Dict) -> None:
         terms = place_terms(quake["place"], quake["latitude"], quake["longitude"])
@@ -316,6 +333,9 @@ class SpeedLayer:
         return {
             "clock": iso(self.clock) if self.clock else None, "ended": self.ended,
             "counts": dict(self.counts), "posts_in_memory": len(self.posts), "quakes_known": len(self.quakes),
+            "post_lines": {"arrived": self.counts["post_lines"], "repeats": self.counts["post_repeats"],
+                           "kept": self.counts["post_lines"] - self.counts["post_repeats"],
+                           "kept_in_period": self.counts["posts"]},
             "quakes_done": len(self.done), "online_learned_total": self.online_learned,
             "latency_real_s": ({"median": lat[len(lat) // 2], "max": lat[-1],
                                 "p90": lat[min(len(lat) - 1, int(0.9 * len(lat)))]} if lat else None),

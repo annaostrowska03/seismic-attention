@@ -1,0 +1,61 @@
+Test cases: REP-F-01 ... REP-F-04 with the code of the raw post lines (deduplication test in test_replay_speed.py), in the spark-tests container (Python 3.8)
+Command:    python scripts/run_spark_tests.py -k "replay or contract" -rs
+Run at:     2026-12-11 12:20:15 (local time), 62 s
+Exit code:  0
+------------------------------------------------------------------------
+#1 [internal] load local bake definitions
+#1 reading from stdin 642B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.74kB done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/apache/spark:3.5.3-python3
+#3 DONE 0.1s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 DONE 0.0s
+
+#6 [1/5] FROM docker.io/apache/spark:3.5.3-python3@sha256:d0f5d63bfbbffdbec08debb4911554ba671a2fa7398374db8db314d80328f576
+#6 resolve docker.io/apache/spark:3.5.3-python3@sha256:d0f5d63bfbbffdbec08debb4911554ba671a2fa7398374db8db314d80328f576 0.0s done
+#6 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 38B done
+#5 DONE 0.0s
+
+#7 [2/5] RUN python3 -m pip install --no-cache-dir --upgrade "pip<25.1"  && python3 -m pip install --no-cache-dir "apache-airflow==2.10.5" confluent-kafka       --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-2.10.5/constraints-3.8.txt"
+#7 CACHED
+
+#8 [3/5] COPY requirements.txt /tmp/requirements-models.txt
+#8 CACHED
+
+#9 [4/5] RUN python3 -m pip install --no-cache-dir -r /tmp/requirements-models.txt  && python3 -m pip check
+#9 CACHED
+
+#10 [5/5] WORKDIR /opt/airflow
+#10 CACHED
+
+#11 exporting to image
+#11 exporting layers done
+#11 exporting manifest sha256:21675925939dd9b800d086a09111b7703203ef37196fedb0a857fb91169b536c done
+#11 exporting config sha256:bd244c66bcc14518012463b2417d168040f25141cb600f3717b280a7037ef2a5 done
+#11 exporting attestation manifest sha256:4b48abdc45678c68ec742af641a23fb0e521bacd904bbc94ca2bf13c682cafc8 0.0s done
+#11 exporting manifest list sha256:297586f9958f07e40b3117c362e0f7e46251da15ae7ca45edb4688beba02de02 0.0s done
+#11 naming to docker.io/library/seismic-airflow:2.10.5 done
+#11 unpacking to docker.io/library/seismic-airflow:2.10.5 done
+#11 DONE 0.1s
+
+#12 resolving provenance for metadata file
+#12 DONE 0.0s
+..........................                                               [100%]
+26 passed, 143 deselected in 58.03s
+ Image seismic-airflow:2.10.5 Building 
+ Image seismic-airflow:2.10.5 Built 
+ Container seismic-attention-spark-tests-run-7f753ef906ce Creating 
+ Container seismic-attention-spark-tests-run-7f753ef906ce Created 
