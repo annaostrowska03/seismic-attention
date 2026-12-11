@@ -1,0 +1,26 @@
+Test cases: BOT-F-01..F-07
+Command:    python scripts/run_spark_tests.py -k bot_filter -vv -rs
+Run at:     2026-12-10 22:58:37 (local time), 19 s
+Exit code:  0
+------------------------------------------------------------------------
+============================= test session starts ==============================
+platform linux -- Python 3.8.10, pytest-8.3.5, pluggy-1.5.0 -- /usr/bin/python3
+rootdir: /opt/app
+configfile: pyproject.toml
+collecting ... collected 116 items / 105 deselected / 11 selected
+
+tests/test_bot_filter.py::test_normalized_text PASSED                    [  9%]
+tests/test_bot_filter.py::test_volume_rule_boundaries PASSED             [ 18%]
+tests/test_bot_filter.py::test_template_rule_boundaries PASSED           [ 27%]
+tests/test_bot_filter.py::test_template_ignores_short_posts PASSED       [ 36%]
+tests/test_bot_filter.py::test_empty_feed_rule_boundaries PASSED         [ 45%]
+tests/test_bot_filter.py::test_several_rules_are_listed PASSED           [ 54%]
+tests/test_bot_filter.py::test_author_table_uses_only_period_posts_before_until PASSED [ 63%]
+tests/test_bot_filter.py::test_parse_until PASSED                        [ 72%]
+tests/test_bot_filter.py::test_output_folder_name_of_a_cut_off PASSED    [ 81%]
+tests/test_bot_filter.py::test_label_posts PASSED                        [ 90%]
+tests/test_bot_filter.py::test_summarize PASSED                          [100%]
+
+===================== 11 passed, 105 deselected in 14.02s ======================
+ Container seismic-attention-spark-master-run-3783dd6b1bce Creating 
+ Container seismic-attention-spark-master-run-3783dd6b1bce Created 

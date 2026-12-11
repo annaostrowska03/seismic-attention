@@ -20,6 +20,31 @@ def test_parse_place(place, expected):
     assert parse_place(place) == expected
 
 
+# all 16 named events of 2024-2025: USGS gives a title instead of "<distance> km <direction> of <place>"
+@pytest.mark.parametrize("place, expected", [
+    ("2024 Noto Peninsula, Japan Earthquake", (None, "Noto Peninsula", "Japan")),
+    ("2024 Tewksbury, New Jersey Earthquake", (None, "Tewksbury", "New Jersey")),
+    ("2024 Hyuganada Sea, Japan Earthquake", (None, "Hyuganada Sea", "Japan")),
+    ("2024 North of Tarzan, Texas Earthquake", (None, "North of Tarzan", "Texas")),
+    ("2024 Offshore Cape Mendocino, California Earthquake", (None, "Offshore Cape Mendocino", "California")),
+    ("2024 Parker Butte, Nevada Earthquake", (None, "Parker Butte", "Nevada")),
+    ("2025 Southern Tibetan Plateau Earthquake", (None, None, "Southern Tibetan Plateau")),
+    ("2025 Mandalay, Burma (Myanmar) Earthquake", (None, "Mandalay", "Burma (Myanmar)")),
+    ("2025 Drake Passage Earthquake", (None, None, "Drake Passage")),
+    ("2025 Sand Point, Alaska Earthquake", (None, "Sand Point", "Alaska")),
+    ("2025 Eastern Kamchatka, Russia Earthquake", (None, "Eastern Kamchatka", "Russia")),
+    ("2025 Kamchatka Peninsula, Russia Earthquake", (None, "Kamchatka Peninsula", "Russia")),
+    ("2025 Southern Drake Passage Earthquake", (None, None, "Southern Drake Passage")),
+    ("2025 Hubbard Glacier Earthquake", (None, None, "Hubbard Glacier")),
+    ("2025 Aomori Prefecture, Japan Earthquake", (None, "Aomori Prefecture", "Japan")),
+    ("2025 Taitung, Taiwan Earthquake", (None, "Taitung", "Taiwan")),
+    # a year without "Earthquake" is not a named event: parsed like "Izu Islands, Japan region"
+    ("2025 Orcas Island, Washington", (None, None, "Washington")),
+])
+def test_parse_place_named_events(place, expected):
+    assert parse_place(place) == expected
+
+
 def test_local_hour():
     noon_utc = 1788264000000 # 2026-09-01 12:00:00 UTC
     assert local_hour(noon_utc, 0) == 12

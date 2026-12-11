@@ -132,9 +132,12 @@ Sources: `docs/test_evidence/team/04_usgs_gdelt_period_stats.txt`, `docs/test_ev
   in the live data (they are still in the catalogue).
 - **Named events have a title instead of a place.** For 16 of the 14 958 events of 2024–2025, all well-known
   earthquakes, `place` is the event name, e.g. `2024 Noto Peninsula, Japan Earthquake` or
-  `2025 Kamchatka Peninsula, Russia Earthquake`. `parse_place` then returns no distance and the region
-  `Japan Earthquake`, so these events fall into the "no named place" group of the analysis. The share is
-  small (0.1%), but these are the most covered events; the parser will handle this form in MS3.
+  `2025 Kamchatka Peninsula, Russia Earthquake`. Since MS3 `parse_place` splits the title into the name
+  (`Noto Peninsula`) and the region (`Japan`); a title without a comma gives only the region
+  (`2025 Drake Passage Earthquake` → `Drake Passage`). A title has no distance, so these events still have
+  no `place_distance_km`. The share is small (0.1%), but these are the most covered events. Not handled:
+  `The 2026 Kumamoto Region, Japan Earthquake` (outside the study period) and `2025 Orcas Island, Washington`
+  (no "Earthquake"; parsed as the region `Washington`, like other area texts).
 - **The `date` partition of `usgs_raw` is the UTC day of ingest**, not of the earthquake.
 - `sig`, `felt` and `alert` are filled later and are not used as features.
 
@@ -144,7 +147,7 @@ IDs as in the MS2 test documentation. F = functional (`pytest`), I = integration
 
 | ID | Objective | Steps | Result |
 |---|---|---|---|
-| USGS-F-01 | Parse the `place` text | `tests/test_features.py::test_parse_place` (11 cases) | passed |
+| USGS-F-01 | Parse the `place` text | `tests/test_features.py::test_parse_place` (11 cases), `test_parse_place_named_events` (17 cases) | passed |
 | USGS-F-02 | Local solar hour | `test_local_hour` | passed |
 | USGS-F-03 | Feature record and Spark schema | `test_usgs_features`, `test_spark_schema_matches_feature_names` | passed |
 | USGS-I-01 | NiFi output in HDFS and Kafka | `python scripts/verify_usgs_ingest.py` | 5/5 OK (55 files, 71 records, 22.11) |
