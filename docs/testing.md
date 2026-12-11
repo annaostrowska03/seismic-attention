@@ -17,12 +17,15 @@ the logs in [test_evidence/](test_evidence/README.md).
 
 ```bash
 pytest                                   # host, Python 3.11+; Spark tests are skipped without Java
-python scripts/run_spark_tests.py        # all tests in a one-off Spark container (Java, Python 3.8)
+python scripts/run_spark_tests.py        # all tests in a one-off container (service spark-tests: Java, Python 3.8)
 python scripts/run_spark_tests.py -k labels   # extra arguments go to pytest
+python scripts/run_spark_tests.py -k contract # the contract of the coverage models (replay.md, section 4)
 ```
 
 GitHub Actions (`.github/workflows/tests.yml`) runs all tests on every pull request and on every push to
-`main`, with Java, so the Spark tests run too; the job fails if any test is skipped.
+`main`, with Java, so the Spark tests run too, in two jobs: `pytest` (Python 3.11, `requirements.txt`) and
+`pytest-python38` (the Spark image, Python 3.8, the pinned libraries of the cluster from
+`docker/airflow/requirements.txt`). Each job fails if any test is skipped.
 
 Integration and quality checks need the stack (`docker compose up -d`, [SETUP.md](SETUP.md)) and the data;
 they are run from the repository root:
@@ -100,8 +103,8 @@ caught by a test).
 | ID | Objective | Result | Evidence |
 |---|---|---|---|
 | ENV-I-01 | Docker stack healthy | 6/6 services OK | `bluesky/01_smoke_test.txt` |
-| CI-01 | All automated tests pass in the Spark container | 82 passed (25.11) | `pytest_all.txt` |
-| CI-02 | All tests pass in GitHub Actions, none skipped | passed on every pull request; run #28 on `main` (merge of PR #11) | `bluesky/ci_run.png` |
+| CI-01 | All automated tests pass in the Spark container | 82 passed (25.11); 169 passed, none skipped, in the service `spark-tests` (11.12) | `pytest_all.txt`, `replay/07_pytest_all_spark_tests_container.txt` |
+| CI-02 | All tests pass in GitHub Actions, none skipped | passed on every pull request; run #28 on `main` (merge of PR #11); the steps of the job `pytest-python38` run locally in its image: 169 passed, none skipped (11.12) | `bluesky/ci_run.png`, `replay/08_ci_python38_steps.txt` |
 | USGS-I-01 … USGS-I-04 | live flow: HDFS vs Kafka, new event, restart, import | passed (16.–22.11) | [usgs.md](usgs.md), section 11 |
 | USGS-Q-01, USGS-Q-02 | `usgs_raw` valid; `verify` detects an error | passed (21.11) | [usgs.md](usgs.md), section 11 |
 | HIST-I-01 | USGS history download | 35 monthly files | – |

@@ -6,9 +6,11 @@ container, after the batch layer's init. It ends by itself after the controller'
 
     spark-submit --conf spark.cores.max=1 /opt/app/scripts/spark_replay_stream.py
 
-Reads   Kafka topic "replay" (from NiFi); state and model registry in data/processed/replay;
-        author tables hdfs:///curated/bsky/authors_until/until=<day> (batch layer)
+Reads   Kafka topic "replay" (from NiFi); state in data/processed/replay;
+        models hdfs:///models/coverage/{batch,online} and author tables
+        hdfs:///curated/bsky/authors_until/until=<day> (both written by the batch layer)
 Writes  predictions  hdfs:///serving/replay/predictions + data/processed/replay/out/predictions.jsonl
+        online model hdfs:///models/coverage/online (once a simulated day)
         features     hdfs:///replay/stream_features (stream-vs-batch comparison)
         status       data/processed/replay/out/stream_status.json (after every micro-batch),
                      data/processed/replay/out/stream_summary.json (at the end)
@@ -31,7 +33,7 @@ from pyspark.sql import SparkSession  # noqa: E402
 from pyspark.sql import functions as F  # noqa: E402
 
 from seismic_attention.replay.controller import STATUS, STOP, iso, utc_now, write_json  # noqa: E402
-from seismic_attention.replay.registry import Registry  # noqa: E402
+from seismic_attention.replay.registry import HadoopFiles, Registry  # noqa: E402
 from seismic_attention.replay.serving import JsonlSink, ParquetSink  # noqa: E402
 from seismic_attention.replay.speed import SpeedLayer  # noqa: E402
 
@@ -40,6 +42,7 @@ AUTHORS_UNTIL = f"{HDFS}/curated/bsky/authors_until"
 PREDICTIONS = f"{HDFS}/serving/replay/predictions"
 STREAM_FEATURES = f"{HDFS}/replay/stream_features"
 CHECKPOINT = f"{HDFS}/checkpoints/replay_stream"
+MODELS = f"{HDFS}/models/coverage"
 REPLAY = ROOT / "data" / "processed" / "replay"
 
 
@@ -60,7 +63,7 @@ def main():
     spark = (SparkSession.builder.appName("replay-stream")
              .config("spark.sql.session.timeZone", "UTC").getOrCreate())
     spark.sparkContext.setLogLevel("WARN")
-    layer = SpeedLayer(spark, REPLAY, AUTHORS_UNTIL, Registry(REPLAY / "registry"),
+    layer = SpeedLayer(spark, REPLAY, AUTHORS_UNTIL, Registry(MODELS, HadoopFiles(spark)),
                        prediction_sinks=[ParquetSink(spark, PREDICTIONS), JsonlSink(out / "predictions.jsonl")],
                        feature_path=STREAM_FEATURES)
     finished = {"done": False}

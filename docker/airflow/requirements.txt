@@ -1,0 +1,18 @@
+# Libraries of the replay's models in the Airflow image (docker/airflow/Dockerfile), Python 3.8.
+# The newest versions that still support Python 3.8 (river 0.23+, lightgbm 4.7+, scikit-learn 1.4+ need
+# newer Python). Pinned here and not in the repository's requirements.txt: river 0.19.0 and numpy 1.24.4 have
+# no wheels for Python 3.12, so the host (Python 3.11/3.12) installs the newest versions from requirements.txt.
+# The models of src/seismic_attention/model/ must work with these versions: CI checks that on Python 3.8.
+numpy==1.24.4
+pandas==2.0.3
+scipy==1.10.1
+scikit-learn==1.3.2
+joblib==1.4.2
+threadpoolctl==3.5.0
+lightgbm==4.6.0
+river==0.19.0
+# river 0.19.0 imports pytest at run time (river/proba/gaussian.py), not only in its tests
+pytest==8.3.5
+# client of the planned Cassandra serving layer
+cassandra-driver==3.29.2
+geomet==0.2.1.post1

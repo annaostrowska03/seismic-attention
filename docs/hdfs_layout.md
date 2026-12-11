@@ -11,6 +11,7 @@ All Hive tables are **external**: dropping a table never deletes its files.
 | `/curated/<source>/...` | Spark jobs | Parquet | cleaned data, features |
 | `/history/<table>/` | `scripts/load_history.py` | Parquet | one-off backfill of USGS and GDELT, 2024-01-01 – 2026-11-20, for labels, training and the exploratory analysis (labels use the study period of `src/seismic_attention/config.py`) |
 | `/checkpoints` | Spark Structured Streaming | – | streaming state |
+| `/models/<model>/` | batch layer (Spark jobs), speed layer (online model) | Spark ML / LightGBM text / pickle + a JSON record per version | model registry: how the batch layer hands each new model to the speed layer ([replay.md](replay.md), section 4) |
 
 **Team convention for the raw zone:** one folder per UTC day, `date=YYYY-MM-DD`. Hive reads the folder name as the
 partition column `date`, so `WHERE date = '2025-03-28'` reads one folder only. New folders become visible in Hive
@@ -35,6 +36,7 @@ after `MSCK REPAIR TABLE <table>` (the `create` commands of the scripts below ru
 | Replay | `/serving/replay/predictions` (Parquet, one row per earthquake predicted by the speed layer) | `replay_predictions` | `scripts/spark_replay_stream.py`; Hive table: `scripts/spark_replay_compare.py` ([replay.md](replay.md)) |
 | | `/replay/stream_features` (features computed by the stream, for the stream-vs-batch check) | – | `scripts/spark_replay_stream.py` |
 | | `/checkpoints/replay_stream/` (Kafka offsets of the topic `replay`) | – | same |
+| | `/models/coverage/{batch,online}/v000N` + `v000N.json` (model registry: the batch model of each simulated day, Spark ML or LightGBM; the River model, pickled) | – | `scripts/spark_replay_batch.py` (batch, online v1), `scripts/spark_replay_stream.py` (online once a day); read by the stream ([replay.md](replay.md), section 4) |
 
 ## Outside HDFS
 

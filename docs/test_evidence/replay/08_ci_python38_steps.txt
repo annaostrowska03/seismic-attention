@@ -1,0 +1,220 @@
+Test cases: CI-02: the steps of the GitHub Actions job pytest-python38, run locally in the same image (apache/spark:3.5.3-python3, Python 3.8.10): install docker/airflow/requirements.txt, all tests, fail on any skip
+Command:    docker run --rm --user root -v <repo>:/repo:ro apache/spark:3.5.3-python3 bash ci38.sh   (ci38.sh = the steps of .github/workflows/tests.yml, job pytest-python38; listed at the end)
+Run at:     2026-12-11 10:32:54 (local time), 162 s
+Exit code:  0
+------------------------------------------------------------------------
+Python 3.8.10
+lightgbm           4.6.0
+numpy              1.24.4
+pandas             2.0.3
+pytest             8.3.5
+river              0.19.0
+scikit-learn       1.3.2
+============================= test session starts ==============================
+platform linux -- Python 3.8.10, pytest-8.3.5, pluggy-1.5.0 -- /usr/bin/python3
+rootdir: /repo
+configfile: pyproject.toml
+testpaths: tests
+collecting ... collected 169 items
+
+tests/test_backfill.py::test_month_ranges_across_new_year PASSED         [  0%]
+tests/test_backfill.py::test_month_ranges_part_of_month PASSED           [  1%]
+tests/test_backfill.py::test_day_stamps PASSED                           [  1%]
+tests/test_backfill.py::test_parse_gkg_keeps_only_earthquake_articles PASSED [  2%]
+tests/test_backfill.py::test_fetch_file_status[response0-ok-1] PASSED    [  2%]
+tests/test_backfill.py::test_fetch_file_status[response1-missing-0] PASSED [  3%]
+tests/test_backfill.py::test_fetch_file_status[response2-broken-0] PASSED [  4%]
+tests/test_bluesky_api.py::test_login_sets_bearer_token_and_search_uses_proxy_header PASSED [  4%]
+tests/test_bluesky_api.py::test_login_failure_is_fatal PASSED            [  5%]
+tests/test_bluesky_api.py::test_401_triggers_relogin_and_retry PASSED    [  5%]
+tests/test_bluesky_api.py::test_429_waits_retry_after_then_retries PASSED [  6%]
+tests/test_bluesky_api.py::test_5xx_retries_with_backoff PASSED          [  7%]
+tests/test_bluesky_api.py::test_403_is_fatal_without_retry PASSED        [  7%]
+tests/test_bluesky_api.py::test_retries_are_bounded PASSED               [  8%]
+tests/test_bluesky_api.py::test_low_remaining_rate_limit_backs_off PASSED [  8%]
+tests/test_bluesky_api.py::test_fetch_follows_cursor_and_sends_window PASSED [  9%]
+tests/test_bluesky_api.py::test_fetch_reports_capped_when_page_limit_reached PASSED [ 10%]
+tests/test_bluesky_api.py::test_slim_keeps_schema_and_drops_profile_data PASSED [ 10%]
+tests/test_bluesky_api.py::test_window_is_split_until_it_fits PASSED     [ 11%]
+tests/test_bluesky_api.py::test_finished_windows_are_skipped_on_resume PASSED [ 11%]
+tests/test_bluesky_api.py::test_daily_files_use_window_start_date PASSED [ 12%]
+tests/test_bluesky_api.py::test_backfill_retries_window_after_network_error PASSED [ 13%]
+tests/test_bluesky_api.py::test_server_errors_split_the_window_and_skip_only_the_failing_minute PASSED [ 13%]
+tests/test_bluesky_api.py::test_backfill_stops_when_many_windows_fail PASSED [ 14%]
+tests/test_bluesky_api.py::test_pending_windows_count_coverage_not_exact_keys PASSED [ 14%]
+tests/test_bluesky_api.py::test_window_covered_by_smaller_finished_windows_is_not_fetched PASSED [ 15%]
+tests/test_bluesky_api.py::test_only_the_half_with_a_gap_is_fetched PASSED [ 15%]
+tests/test_bluesky_api.py::test_done_log_ignores_blank_and_malformed_lines PASSED [ 16%]
+tests/test_bluesky_api.py::test_keyword_config_loads PASSED              [ 17%]
+tests/test_bluesky_preprocess.py::test_read_raw_ignores_other_files_and_counts_corrupt_lines PASSED [ 17%]
+tests/test_bluesky_preprocess.py::test_read_raw_finds_files_in_hdfs_style_partition_dirs PASSED [ 18%]
+tests/test_bluesky_preprocess.py::test_duplicates_are_removed_by_uri_and_earliest_file_wins PASSED [ 18%]
+tests/test_bluesky_preprocess.py::test_t_event_rule PASSED               [ 19%]
+tests/test_bluesky_preprocess.py::test_in_period_uses_t_event PASSED     [ 20%]
+tests/test_bluesky_preprocess.py::test_reindexed_threshold_is_strictly_more_than_one_day PASSED [ 20%]
+tests/test_bluesky_preprocess.py::test_clean_lag_window_is_minus5_to_plus10_minutes PASSED [ 21%]
+tests/test_bluesky_preprocess.py::test_unrelated_candidate_is_a_flag_only PASSED [ 21%]
+tests/test_bluesky_preprocess.py::test_matched_keywords PASSED           [ 22%]
+tests/test_bluesky_preprocess.py::test_minute_counts_are_dense_and_count_authors PASSED [ 23%]
+tests/test_bluesky_preprocess.py::test_summary_control_numbers PASSED    [ 23%]
+tests/test_bot_filter.py::test_normalized_text PASSED                    [ 24%]
+tests/test_bot_filter.py::test_volume_rule_boundaries PASSED             [ 24%]
+tests/test_bot_filter.py::test_template_rule_boundaries PASSED           [ 25%]
+tests/test_bot_filter.py::test_template_ignores_short_posts PASSED       [ 26%]
+tests/test_bot_filter.py::test_empty_feed_rule_boundaries PASSED         [ 26%]
+tests/test_bot_filter.py::test_several_rules_are_listed PASSED           [ 27%]
+tests/test_bot_filter.py::test_author_table_uses_only_period_posts_before_until PASSED [ 27%]
+tests/test_bot_filter.py::test_parse_until PASSED                        [ 28%]
+tests/test_bot_filter.py::test_output_folder_name_of_a_cut_off PASSED    [ 28%]
+tests/test_bot_filter.py::test_label_posts PASSED                        [ 29%]
+tests/test_bot_filter.py::test_summarize PASSED                          [ 30%]
+tests/test_bot_history.py::test_history_equals_the_author_table_of_each_day PASSED [ 30%]
+tests/test_bot_history.py::test_history_turns_bots_on_at_the_right_day PASSED [ 31%]
+tests/test_bsky_features.py::test_before_t0_counts_visible_human_posts PASSED [ 31%]
+tests/test_bsky_features.py::test_first_15_minutes PASSED                [ 32%]
+tests/test_bsky_features.py::test_first_hour_for_the_exploratory_analysis PASSED [ 33%]
+tests/test_bsky_features.py::test_concurrent_quakes_and_quakes_without_posts PASSED [ 33%]
+tests/test_bsky_features.py::test_verdict_of_the_post_day_and_hour_buckets PASSED [ 34%]
+tests/test_bsky_features_stream.py::test_stream_gives_the_batch_features PASSED [ 34%]
+tests/test_bsky_places.py::test_aomori_gets_prefectures_region_and_country_names PASSED [ 35%]
+tests/test_bsky_places.py::test_kamchatka_gets_names_from_the_place_text_only PASSED [ 36%]
+tests/test_bsky_places.py::test_us_state_code_and_generic_words PASSED   [ 36%]
+tests/test_bsky_places.py::test_regex_matches_whole_latin_words_and_japanese_anywhere PASSED [ 37%]
+tests/test_bsky_places.py::test_names_file PASSED                        [ 37%]
+tests/test_bsky_streaming.py::test_dedup_survives_restart PASSED         [ 38%]
+tests/test_evaluation.py::test_read_labels_from_excel_utf8 PASSED        [ 39%]
+tests/test_evaluation.py::test_read_labels_with_comma_windows_1250_and_problems PASSED [ 39%]
+tests/test_evaluation.py::test_confusion_and_weighted_scores PASSED      [ 40%]
+tests/test_evaluation.py::test_scores_without_a_denominator PASSED       [ 40%]
+tests/test_evaluation.py::test_percentile_is_linear_between_order_statistics PASSED [ 41%]
+tests/test_evaluation.py::test_bootstrap_draws_within_cells_and_is_reproducible PASSED [ 42%]
+tests/test_evaluation.py::test_evaluate_gives_intervals_around_the_value PASSED [ 42%]
+tests/test_evaluation.py::test_bot_eval_classes_and_unsure PASSED        [ 43%]
+tests/test_evaluation.py::test_bot_eval_tables PASSED                    [ 43%]
+tests/test_evaluation.py::test_bot_eval_result PASSED                    [ 44%]
+tests/test_features.py::test_parse_place[72 km SSE of Ancud, Chile-expected0] PASSED [ 44%]
+tests/test_features.py::test_parse_place[215 km NW of Port-Olry, Vanuatu-expected1] PASSED [ 45%]
+tests/test_features.py::test_parse_place[4 km N of The Geysers, CA-expected2] PASSED [ 46%]
+tests/test_features.py::test_parse_place[12 km N of Somewhere-expected3] PASSED [ 46%]
+tests/test_features.py::test_parse_place[Izu Islands, Japan region-expected4] PASSED [ 47%]
+tests/test_features.py::test_parse_place[Kermadec Islands, New Zealand-expected5] PASSED [ 47%]
+tests/test_features.py::test_parse_place[Fiji region-expected6] PASSED   [ 48%]
+tests/test_features.py::test_parse_place[south of the Fiji Islands-expected7] PASSED [ 49%]
+tests/test_features.py::test_parse_place[Mid-Indian Ridge-expected8] PASSED [ 49%]
+tests/test_features.py::test_parse_place[-expected9] PASSED              [ 50%]
+tests/test_features.py::test_parse_place[None-expected10] PASSED         [ 50%]
+tests/test_features.py::test_parse_place_named_events[2024 Noto Peninsula, Japan Earthquake-expected0] PASSED [ 51%]
+tests/test_features.py::test_parse_place_named_events[2024 Tewksbury, New Jersey Earthquake-expected1] PASSED [ 52%]
+tests/test_features.py::test_parse_place_named_events[2024 Hyuganada Sea, Japan Earthquake-expected2] PASSED [ 52%]
+tests/test_features.py::test_parse_place_named_events[2024 North of Tarzan, Texas Earthquake-expected3] PASSED [ 53%]
+tests/test_features.py::test_parse_place_named_events[2024 Offshore Cape Mendocino, California Earthquake-expected4] PASSED [ 53%]
+tests/test_features.py::test_parse_place_named_events[2024 Parker Butte, Nevada Earthquake-expected5] PASSED [ 54%]
+tests/test_features.py::test_parse_place_named_events[2025 Southern Tibetan Plateau Earthquake-expected6] PASSED [ 55%]
+tests/test_features.py::test_parse_place_named_events[2025 Mandalay, Burma (Myanmar) Earthquake-expected7] PASSED [ 55%]
+tests/test_features.py::test_parse_place_named_events[2025 Drake Passage Earthquake-expected8] PASSED [ 56%]
+tests/test_features.py::test_parse_place_named_events[2025 Sand Point, Alaska Earthquake-expected9] PASSED [ 56%]
+tests/test_features.py::test_parse_place_named_events[2025 Eastern Kamchatka, Russia Earthquake-expected10] PASSED [ 57%]
+tests/test_features.py::test_parse_place_named_events[2025 Kamchatka Peninsula, Russia Earthquake-expected11] PASSED [ 57%]
+tests/test_features.py::test_parse_place_named_events[2025 Southern Drake Passage Earthquake-expected12] PASSED [ 58%]
+tests/test_features.py::test_parse_place_named_events[2025 Hubbard Glacier Earthquake-expected13] PASSED [ 59%]
+tests/test_features.py::test_parse_place_named_events[2025 Aomori Prefecture, Japan Earthquake-expected14] PASSED [ 59%]
+tests/test_features.py::test_parse_place_named_events[2025 Taitung, Taiwan Earthquake-expected15] PASSED [ 60%]
+tests/test_features.py::test_parse_place_named_events[2025 Orcas Island, Washington-expected16] PASSED [ 60%]
+tests/test_features.py::test_local_hour PASSED                           [ 61%]
+tests/test_features.py::test_usgs_features PASSED                        [ 62%]
+tests/test_features.py::test_spark_schema_matches_feature_names PASSED   [ 62%]
+tests/test_label_sample.py::test_activity_class_edges PASSED             [ 63%]
+tests/test_label_sample.py::test_keyword_group_marks_quake_and_tsunami_without_earthquake PASSED [ 63%]
+tests/test_label_sample.py::test_draw_sample_takes_per_cell_posts_with_weights_and_halves PASSED [ 64%]
+tests/test_label_sample.py::test_pick_context_shows_other_posts_of_the_same_author PASSED [ 65%]
+tests/test_label_sample.py::test_one_line_and_excel_safe PASSED          [ 65%]
+tests/test_label_sample.py::test_post_link PASSED                        [ 66%]
+tests/test_labels.py::test_distance_same_point_is_zero PASSED            [ 66%]
+tests/test_labels.py::test_distance_one_degree_of_latitude PASSED        [ 67%]
+tests/test_labels.py::test_distance_shrinks_with_latitude PASSED         [ 68%]
+tests/test_labels.py::test_article_places_drops_places_without_coordinates_and_duplicates PASSED [ 68%]
+tests/test_labels.py::test_match_time_window_includes_both_ends PASSED   [ 69%]
+tests/test_labels.py::test_match_radius_250_km PASSED                    [ 69%]
+tests/test_labels.py::test_match_counts_articles_not_places_and_takes_nearest PASSED [ 70%]
+tests/test_labels.py::test_match_across_latitude_band_border PASSED      [ 71%]
+tests/test_labels.py::test_match_window_over_midnight PASSED             [ 71%]
+tests/test_labels.py::test_window_files_counts_only_ok_files_in_window PASSED [ 72%]
+tests/test_labels.py::test_full_window_has_193_files_with_both_ends PASSED [ 72%]
+tests/test_labels.py::test_label_threshold_173_files PASSED              [ 73%]
+tests/test_labels.py::test_incomplete_window_gives_null_also_for_covered_quake PASSED [ 73%]
+tests/test_labels.py::test_quake_without_files_or_articles PASSED        [ 74%]
+tests/test_labels.py::test_coverage_keeps_extra_quake_columns PASSED     [ 75%]
+tests/test_labels.py::test_aftershocks PASSED                            [ 75%]
+tests/test_labels.py::test_aftershock_flag_in_coverage PASSED            [ 76%]
+tests/test_load_history.py::test_usgs_coordinates_time_and_types PASSED  [ 76%]
+tests/test_load_history.py::test_gdelt_locations_and_time PASSED         [ 77%]
+tests/test_load_history.py::test_gdelt_without_locations PASSED          [ 78%]
+tests/test_load_history.py::test_file_log_types PASSED                   [ 78%]
+tests/test_model_contract.py::test_model_code_runs_on_python38 PASSED    [ 79%]
+tests/test_model_contract.py::test_batch_inputs_are_known_at_t15 PASSED  [ 79%]
+tests/test_model_contract.py::test_online_inputs_are_known_at_t15 PASSED [ 80%]
+tests/test_model_contract.py::test_online_model_gives_probabilities_and_learns PASSED [ 81%]
+tests/test_model_contract.py::test_online_model_survives_pickle PASSED   [ 81%]
+tests/test_model_contract.py::test_online_model_is_fast_enough PASSED    [ 82%]
+tests/test_model_contract.py::test_python38_check_finds_new_syntax PASSED [ 82%]
+tests/test_model_contract_spark.py::test_batch_model_trains_within_the_time_limit PASSED [ 83%]
+tests/test_model_contract_spark.py::test_batch_model_gives_one_probability_per_earthquake PASSED [ 84%]
+tests/test_model_contract_spark.py::test_spark_ml_output_columns PASSED  [ 84%]
+tests/test_model_contract_spark.py::test_batch_model_survives_the_registry_on_a_hadoop_file_system PASSED [ 85%]
+tests/test_model_contract_spark.py::test_registry_on_hadoop_keeps_bytes_and_records PASSED [ 85%]
+tests/test_model_contract_spark.py::test_batch_model_module_is_what_the_replay_uses PASSED [ 86%]
+tests/test_nifi_gdelt_flow.py::test_gkg_url_is_the_gkg_line_only PASSED  [ 86%]
+tests/test_nifi_gdelt_flow.py::test_gdelt_stamp_is_the_time_of_the_gkg_file PASSED [ 87%]
+tests/test_nifi_gdelt_flow.py::test_https_url_is_accepted PASSED         [ 88%]
+tests/test_nifi_gdelt_flow.py::test_no_gkg_line_gives_no_match PASSED    [ 88%]
+tests/test_nifi_gdelt_flow.py::test_translated_file_has_no_stamp PASSED  [ 89%]
+tests/test_nifi_gdelt_flow.py::test_hdfs_directories_follow_the_team_convention PASSED [ 89%]
+tests/test_replay_controller.py::test_parse_time_formats PASSED          [ 90%]
+tests/test_replay_controller.py::test_between_is_open_on_the_left PASSED [ 91%]
+tests/test_replay_controller.py::test_reset_refuses_other_folders PASSED [ 91%]
+tests/test_replay_controller.py::test_preload_steps_and_end PASSED       [ 92%]
+tests/test_replay_controller.py::test_advance_waits_for_simulated_time PASSED [ 92%]
+tests/test_replay_models.py::test_metrics PASSED                         [ 93%]
+tests/test_replay_models.py::test_prequential_uses_labels_only_after_they_arrive PASSED [ 94%]
+tests/test_replay_models.py::test_registry_versions_and_valid_from PASSED [ 94%]
+tests/test_replay_models.py::test_lightgbm_format_trains_predicts_and_round_trips PASSED [ 95%]
+tests/test_replay_models.py::test_forbidden_columns_are_refused PASSED   [ 95%]
+tests/test_replay_models.py::test_jsonl_sink PASSED                      [ 96%]
+tests/test_replay_speed.py::test_speed_layer_matches_batch PASSED        [ 97%]
+tests/test_replay_speed.py::test_verdict_days_cover_the_baseline_of_a_late_earthquake PASSED [ 97%]
+tests/test_topic_filter.py::test_clean_text_removes_links_and_mentions PASSED [ 98%]
+tests/test_topic_filter.py::test_model_input_has_the_e5_prefix PASSED    [ 98%]
+tests/test_topic_filter.py::test_prototypes_file PASSED                  [ 99%]
+tests/test_topic_filter.py::test_scores_max_and_mean PASSED              [100%]
+
+------------- generated xml file: /tmp/reports/junit-python38.xml --------------
+======================= 169 passed in 130.66s (0:02:10) ========================
+tests: 169, skipped: 0
+pytest exit 0, skip check exit 0
+------------------------------------------------------------------------
+== ci38.sh (the steps of the job pytest-python38, .github/workflows/tests.yml)
+#!/bin/bash
+# The steps of the CI job pytest-python38 (.github/workflows/tests.yml), in the same image.
+set -e
+cd /repo
+python3 --version
+python3 -m pip install -q --disable-pip-version-check --upgrade "pip<25.1"
+python3 -m pip install -q --disable-pip-version-check --root-user-action=ignore -r docker/airflow/requirements.txt pytest requests
+python3 -m pip list 2>/dev/null | grep -i -E "^(numpy|pandas|river|lightgbm|scikit-learn|pytest) "
+mkdir -p /tmp/reports
+set +e
+python3 -m pytest -v -rs -p no:cacheprovider --junitxml=/tmp/reports/junit-python38.xml
+code=$?
+python3 - <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+root = ET.parse("/tmp/reports/junit-python38.xml").getroot()
+suites = [root] if root.tag == "testsuite" else root.findall("testsuite")
+tests = sum(int(s.get("tests", 0)) for s in suites)
+skipped = sum(int(s.get("skipped", 0)) for s in suites)
+print(f"tests: {tests}, skipped: {skipped}")
+sys.exit(1 if skipped else 0)
+PY
+skip=$?
+echo "pytest exit $code, skip check exit $skip"
+exit $(( code || skip ))

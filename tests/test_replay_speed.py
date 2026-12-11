@@ -4,7 +4,8 @@ SpeedLayer.process (docs/replay.md, section 3).
 Checks: features equal to the batch function on the same posts; clock lines that arrive out of order do
 not move the clock early; earthquakes before the start are not predicted; the batch model version is
 chosen by valid_from; labels are learnt only when they arrive, also for earthquakes predicted before
-the start (pending.json); every prediction keeps T0, T0+15 and when it came out.
+the start (pending.json); every prediction keeps T0, T0+15 and when it came out; an earthquake computed
+late still gets the bot verdicts of its whole baseline.
 
 Needs Java; run in the Spark container with: python scripts/run_spark_tests.py -k replay_speed
 Must stay compatible with Python 3.8 (Spark containers).
@@ -14,7 +15,7 @@ import os
 import random
 import shutil
 import time
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 
@@ -38,10 +39,11 @@ from seismic_attention.config import PERIOD_END, PERIOD_START  # noqa: E402
 from seismic_attention.ingest.keywords import load_keywords  # noqa: E402
 from seismic_attention.preprocess.bluesky import add_flags  # noqa: E402
 from seismic_attention.replay.controller import iso, utc_now, write_json  # noqa: E402
-from seismic_attention.replay.models import BatchLogistic, OnlineLogistic, model_input  # noqa: E402
-from seismic_attention.replay.registry import Registry  # noqa: E402
+from seismic_attention.model import contract, online_model  # noqa: E402
+from seismic_attention.replay.models import train_batch  # noqa: E402
+from seismic_attention.replay.registry import HadoopFiles, Registry  # noqa: E402
 from seismic_attention.replay.serving import JsonlSink  # noqa: E402
-from seismic_attention.replay.speed import LINE_SCHEMA, SpeedLayer  # noqa: E402
+from seismic_attention.replay.speed import LINE_SCHEMA, SpeedLayer, verdict_days  # noqa: E402
 
 START = datetime(2024, 6, 10)
 QUAKES = [  # id, T0, place, latitude, longitude, magnitude
@@ -138,14 +140,14 @@ def test_speed_layer_matches_batch(spark, tmp_path):
     verdict_tables(spark, authors)
     write_json(replay / "state.json", {"start": iso(START), "clock": iso(START + timedelta(hours=5))})
 
-    registry = Registry(replay / "registry")
-    xs = [{"mag": 4.5 + i % 4, "log_posts": i % 5, "log_lift": 0.5, "log_place": i % 3, "log_before": 1.0,
-           "concurrent": 0.0} for i in range(40)]
-    ys = [int(x["log_place"] > 0) for x in xs]
-    registry.register("batch", BatchLogistic().fit(xs, ys).to_dict(), iso(START))
-    registry.register("batch", BatchLogistic(l2=10).fit(xs, ys).to_dict(), iso(START + timedelta(hours=2, minutes=10)))
-    registry.register("online", OnlineLogistic().to_dict(), iso(START))
-    old_x = model_input({"mag": 5.0, "t15_posts": 3, "t15_posts_place": 1})
+    registry = Registry(f"file://{tmp_path}/models", HadoopFiles(spark))  # as hdfs:///models/coverage
+    rows = contract.synthetic_rows(400, seed=1)
+    fmt, first, info = train_batch(spark, rows[:200])
+    registry.register("batch", first, fmt, iso(START), info)
+    fmt, second, info = train_batch(spark, rows)
+    registry.register("batch", second, fmt, iso(START + timedelta(hours=2, minutes=10)), info)
+    registry.register("online", online_model.create_model(), "pickle", iso(START), {"learned": 0})
+    old_x = online_model.features({"mag": 5.0, "t15_posts": 3, "t15_posts_place": 1})
     write_json(replay / "input" / "pending.json", {"q_old": old_x})
 
     labels = [(START + timedelta(minutes=30), {"id": "q_old", "t0": iso(QUAKES[0][1]),
@@ -208,6 +210,18 @@ def test_speed_layer_matches_batch(spark, tmp_path):
     assert pre["batch_version"] == 1 and a["batch_version"] == 2  # chosen by valid_from at T0+15
     assert 0 < a["p_batch"] < 1 and 0 < a["p_online"] < 1
     assert pre["online_learned"] == 0 and a["online_learned"] == 1  # q_old's label came at START+30 min
-    assert layer.online.n == 2  # q_old and q_pre; q_unknown has no inputs
+    assert layer.online_learned == 2  # q_old and q_pre; q_unknown has no inputs
+    assert [r["valid_from"] for r in registry.versions("online")] == [iso(START)]  # no new day yet
     assert layer.counts["learned"] == 2 and layer.counts["labels_without_inputs"] == 1
     assert layer.summary()["counts"]["predictions"] == 3
+
+
+def test_verdict_days_cover_the_baseline_of_a_late_earthquake():
+    """A stream that lags behind computes an earthquake long after its T0 + 15. Its 24-hour baseline can
+    then start before clock - 25 h, and the posts there still need the verdicts of their own day (the
+    first DAG run with models missed the verdicts of 6.12 for an earthquake at 23:55 on 7.12)."""
+    t0 = datetime(2025, 12, 7, 23, 55)
+    three_days = [date(2025, 12, 6), date(2025, 12, 7), date(2025, 12, 8)]
+    assert verdict_days([t0], t0 + timedelta(minutes=15)) == three_days  # on time
+    assert verdict_days([t0], t0 + timedelta(hours=2)) == three_days  # late: clock - 25 h is on 7.12
+    assert verdict_days([], datetime(2025, 12, 8, 12)) == [date(2025, 12, 7), date(2025, 12, 8)]

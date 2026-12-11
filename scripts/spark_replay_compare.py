@@ -32,12 +32,14 @@ from pyspark.sql import functions as F  # noqa: E402
 from seismic_attention.bsky_features.stream import MODEL_COLUMNS  # noqa: E402
 from seismic_attention.replay.controller import parse_time, read_json, write_json  # noqa: E402
 from seismic_attention.replay.models import scores  # noqa: E402
+from seismic_attention.replay.registry import HadoopFiles, Registry  # noqa: E402
 
 HDFS = "hdfs://namenode:9000"
 FEATURES = f"{HDFS}/curated/bsky/quake_features"
 LABELS = f"{HDFS}/curated/coverage_labels"
 STREAM_FEATURES = f"{HDFS}/replay/stream_features"
 PREDICTIONS = f"{HDFS}/serving/replay/predictions"
+MODELS = f"{HDFS}/models/coverage"
 TABLE = "seismic.replay_predictions"
 REPLAY = ROOT / "data" / "processed" / "replay"
 WINDOW = timedelta(minutes=15)
@@ -114,9 +116,12 @@ def main():
         "latency_real_s": spread([r["latency_real_s"] for r in delays]),
         "models": model_scores(spark, predictions),
         "stream": {k: stream_summary.get(k) for k in ("counts", "online_learned_total", "stopped_by")},
-        "batch_versions": len(read_json(REPLAY / "registry" / "batch" / "index.json", []) or []),
-        "online_versions": len(read_json(REPLAY / "registry" / "online" / "index.json", []) or []),
     }
+    registry = Registry(MODELS, HadoopFiles(spark))
+    for name in ("batch", "online"):
+        records = registry.versions(name)
+        result[f"{name}_versions"] = len(records)
+        result[f"{name}_registry"] = [{k: r[k] for k in ("version", "valid_from", "format", "path")} for r in records]
     columns = ", ".join(f"`{f.name}` {f.dataType.simpleString()}" for f in predictions.schema)
     spark.sql("CREATE DATABASE IF NOT EXISTS seismic")
     spark.sql(f"DROP TABLE IF EXISTS {TABLE}")

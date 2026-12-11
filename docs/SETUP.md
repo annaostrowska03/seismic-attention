@@ -131,7 +131,8 @@ docker compose exec postgres psql -U seismic -d metastore    # tables of the Hiv
 | Where | Python | Used for |
 |---|---|---|
 | Host (your laptop), GitHub Actions | 3.11+ | backfill and helper scripts in `scripts/`, `pytest` |
-| Spark containers (`apache/spark:3.5.3-python3`) | 3.8.10 | Spark jobs (`spark-submit`), `python scripts/run_spark_tests.py` |
+| Spark containers (`apache/spark:3.5.3-python3`) | 3.8.10 | Spark jobs (`spark-submit`) |
+| Airflow image (`seismic-airflow:2.10.5`, built on the Spark image) | 3.8.10 | replay (DAG tasks, the stream's driver, the models), `python scripts/run_spark_tests.py` (service `spark-tests`), GitHub Actions job `pytest-python38` |
 
 The Spark image is the official Apache image and ships Python 3.8; Spark 3.5 supports it. We keep it instead of
 building our own image with a newer Python, because the pipeline was run and checked on this image. Therefore
@@ -139,7 +140,16 @@ everything that runs inside Spark (`src/seismic_attention/` and the `spark_*.py`
 `eda_history.py`, `verify_history.py` and `compare_stream_batch.py` scripts) must stay Python 3.8 compatible:
 no `match`, no `X | Y` type unions, no `list[str]` annotations without `from __future__ import annotations`.
 `python scripts/run_spark_tests.py` runs the whole test suite with this Python 3.8, so such a mistake shows up
-there.
+there; GitHub Actions runs it on Python 3.8 too (job `pytest-python38`).
+
+**Library versions.** `requirements.txt` (host, CI on 3.11) is not pinned, so it installs on Python 3.11 and
+3.12. The Airflow image has the libraries of the models pinned to the newest versions that still support
+Python 3.8, in [docker/airflow/requirements.txt](../docker/airflow/requirements.txt): numpy 1.24.4, pandas
+2.0.3, river 0.19.0, lightgbm 4.6.0, scikit-learn 1.3.2, cassandra-driver 3.29.2. They are not in
+`requirements.txt`, because river 0.19.0 and numpy 1.24.4 have no wheels for Python 3.12. So the host has newer
+versions than the cluster: a model must work with the pinned ones, which the tests above check
+([replay.md](replay.md), section 4). The Spark workers themselves have no numpy: Python code that needs it
+runs only on the driver (the Airflow container).
 
 ## Troubleshooting
 
@@ -165,4 +175,5 @@ there.
 | `conf/hadoop/` | `core-site.xml`, `hdfs-site.xml` shared by HDFS and NiFi |
 | `conf/spark/spark-defaults.conf` | Spark defaults |
 | `scripts/smoke_test.py` | Health check of all services |
-| `scripts/run_spark_tests.py` | Runs all tests in a one-off Spark container (Java and Python 3.8 included) |
+| `scripts/run_spark_tests.py` | Runs all tests in a one-off container of the service `spark-tests` (Airflow image: Spark, Java, Python 3.8, the models' libraries) |
+| `docker/airflow/` | Airflow image for the replay and the tests; `requirements.txt` there = pinned libraries of the models |

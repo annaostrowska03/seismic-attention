@@ -13,13 +13,14 @@ at 1 simulated hour = 10 real seconds.
 |---|---|---|
 | Ingestion | the controller writes one file per 5 simulated minutes; NiFi group `replay` publishes each line to the Kafka topic `replay` | [controller.py](../src/seismic_attention/replay/controller.py), [replay_controller.py](../scripts/replay_controller.py), [nifi_replay_flow.py](../scripts/nifi_replay_flow.py) |
 | Speed layer | Structured Streaming on the topic: features at T0 + 15 → predictions; online model learns from the labels | [speed.py](../src/seismic_attention/replay/speed.py), [spark_replay_stream.py](../scripts/spark_replay_stream.py) |
-| Batch layer | author tables `until=<day>`, a batch model version per day, the online model's warm start | [spark_replay_batch.py](../scripts/spark_replay_batch.py), [models.py](../src/seismic_attention/replay/models.py), [registry.py](../src/seismic_attention/replay/registry.py) |
+| Batch layer | author tables `until=<day>`, a batch model version per day, the online model's warm start; models saved to HDFS (`/models/coverage`) | [spark_replay_batch.py](../scripts/spark_replay_batch.py), [model/](../src/seismic_attention/model/), [models.py](../src/seismic_attention/replay/models.py), [registry.py](../src/seismic_attention/replay/registry.py) |
 | Serving layer | predictions on HDFS + Hive table `seismic.replay_predictions` (Cassandra later) | [serving.py](../src/seismic_attention/replay/serving.py) |
 | Orchestration | Airflow DAG: init → stream → one task per simulated day → checks | [seismic_replay.py](../airflow/dags/seismic_replay.py) |
 | Checks | stream vs batch features, delays, model scores | [spark_replay_compare.py](../scripts/spark_replay_compare.py) |
 
-The two models are **placeholders** (section 4). They show that the pipeline works; the real models of
-the team replace them through the model registry, without changes to the stream.
+The two models are **placeholders** in the files where the real models go (`src/seismic_attention/model/`,
+section 4). They show that the pipeline works; Anna's batch model and Norbert's River model replace their
+bodies, and the batch layer hands each new model to the stream through the registry on HDFS.
 
 ## 1. Data flow
 
@@ -32,13 +33,14 @@ data/processed/replay/inbox/       -> FetchFile                       1 partitio
                                                                     HDFS /serving/replay/predictions
 Airflow tasks batch_init, batch_day_N: spark_replay_batch.py        Hive seismic.replay_predictions
   -> HDFS /curated/bsky/authors_until/until=<day> (bot verdicts)   data/processed/replay/out/predictions.jsonl
-  -> data/processed/replay/registry (model versions)  ------------> read by the stream
+  -> HDFS /models/coverage/batch/v000N (batch model of the day) --> read by the stream (valid_from)
+     HDFS /models/coverage/online/v000N (River; v1 from batch_init, then from the stream once a day)
 ```
 
 Everything runs in the Docker stack. The Spark driver of the stream runs in the `airflow` container
 (the executors on the Spark worker). Local files are in `data/processed/replay/`, which is not in Git:
-`input/` (from the batch layer), `inbox/` (for NiFi), `tmp/` (files being written), `registry/`,
-`out/` (logs, status, results) and `state.json` (the clock).
+`input/` (from the batch layer), `inbox/` (for NiFi), `tmp/` (files being written), `out/` (logs,
+status, results) and `state.json` (the clock). The models are on HDFS (section 4).
 
 ## 2. Controller: the simulated clock
 
@@ -113,15 +115,19 @@ Each micro-batch goes to `SpeedLayer.process` (`foreachBatch`):
 3. **Features.** When the clock passes T0 + 15 of an earthquake, its features are computed with
    `features_at`, the same Spark function that builds the batch table
    ([bluesky_features.md](bluesky_features.md), section 4). The bot verdicts are those of the post's day,
-   from the batch layer's author tables `until=<day>`. Earthquakes due in the same micro-batch are
-   computed together.
+   from the batch layer's author tables `until=<day>`: every day from the start of the earliest 24-hour
+   baseline to the clock's day, also when the stream runs late (`verdict_days`). Earthquakes due in the
+   same micro-batch are computed together.
 4. **Predictions.**
-   - Batch model: the version valid at T0 + 15 (the newest with `valid_from` ≤ T0 + 15).
+   - Batch model: the version valid at T0 + 15 (the newest with `valid_from` ≤ T0 + 15). A new version
+     is loaded from HDFS and tried once on a made-up earthquake as soon as the batch layer registers it,
+     so no real prediction waits for the loading.
    - Online model: its current state.
 5. **Labels.** A label arriving at T0 + 48 h teaches the online model (test-then-train: every earthquake
    is predicted before its label is known). At equal times the label comes first, because it is known at
    that moment. Inputs of earthquakes predicted before the start come from `input/pending.json`.
-6. **Snapshot.** Once per simulated day the online model's state is saved to the registry.
+6. **Snapshot.** Once per simulated day the online model is saved to the registry on HDFS
+   (`/models/coverage/online`, pickle).
 
 The stream ends after the controller's last line, or when `out/stop` exists (a failed Airflow task
 creates it). It writes `out/stream_status.json` after every micro-batch and `out/stream_summary.json` at
@@ -131,32 +137,68 @@ other.
 ## 4. Batch layer and models
 
 `spark_replay_batch.py init`, before day 1:
-- empties the HDFS outputs of an earlier run (predictions, stream features, checkpoint);
+- empties the HDFS outputs of an earlier run (predictions, stream features, checkpoint, model registry);
 - writes the controller's input (section 2);
 - writes the author tables `until=` the start day and the 2 days before. The posts in memory at the
   first earthquakes reach back 25 hours. Existing tables are kept: they depend only on the date;
-- trains **batch model v1** on the labels known at the start (T0 + 48 h ≤ start; for the week:
-  earthquakes with T0 before 3 December 00:00);
-- builds **online model v1** with a warm start: test-then-train over 2024-01-01 .. start, every label
-  arriving 48 h after T0. So on day 1 the online model has already learned about 14,000 labels and does
-  not guess;
+- trains **batch model v1** (`batch_model.py`) on the labels known at the start (T0 + 48 h ≤ start; for
+  the week: earthquakes with T0 before 3 December 00:00) and saves it to `hdfs:///models/coverage/batch`;
+- builds **online model v1** (`online_model.py`) with a warm start: test-then-train over 2024-01-01 .. start,
+  every label arriving 48 h after T0, and saves it to `hdfs:///models/coverage/online`. So on day 1 the
+  online model has already learned about 14,000 labels and does not guess;
 - saves the inputs of the earthquakes whose labels arrive only during the replay (`pending.json`).
 
 `spark_replay_batch.py day --day D` runs at every simulated midnight, between day N−1 and day N. It writes
-the author table `until=D` and batch model version N, valid from D 00:00, trained on the labels known
-then. The simulated clock stands still while it runs.
+the author table `until=D` and batch model version N to the registry, valid from D 00:00, trained on the
+labels known then. The simulated clock stands still while it runs.
 
-**Placeholder models** (pure Python: the Spark image has no numpy):
+**Models.** The replay runs the two files of [src/seismic_attention/model/](../src/seismic_attention/model/).
+Now they hold placeholders; the real models replace their bodies and the replay picks them up without other
+changes. What both get and return is fixed in [contract.py](../src/seismic_attention/model/contract.py):
 
-| | Batch | Online |
+- **Input:** one row per earthquake with the columns `contract.INPUT_COLUMNS`: the USGS features of
+  [features.py](../src/seismic_attention/features.py) (`mag`, `depth_km`, `latitude`, `longitude`,
+  `hour_utc`, `hour_local`, `weekday`, `place_distance_km`, `place_name`, `place_region`) and the Bluesky
+  features known at T0 + 15 ([bluesky_features.md](bluesky_features.md), section 2: `window_complete`,
+  `t0_*`, `t15_*`). Any value may be NULL. Never `eda_t60_*` (known only at T0 + 60) and never the label.
+- **Output:** P(covered) = the probability of a GDELT article within 48 h (`labels.py`).
+- **Environment:** Python 3.8 with the versions of [docker/airflow/requirements.txt](../docker/airflow/requirements.txt)
+  (river 0.19.0, lightgbm 4.6.0, scikit-learn 1.3.2, numpy 1.24.4, pandas 2.0.3). Python model code runs
+  only on the driver (the Airflow container): the Spark workers have no numpy, so no Python UDFs.
+  The host's `requirements.txt` installs newer versions; check what you use with the test below.
+- **Check:** `python scripts/run_spark_tests.py -k contract`; CI runs the same tests on every pull request,
+  on Python 3.11 and on Python 3.8 with the versions above. They fail on a wrong output format, an
+  `eda_t60_*` input, a training over the time limit and code that needs Python 3.9+.
+
+| | Batch model (Anna, #19) | Online model (Norbert, #20) |
 |---|---|---|
-| Model | logistic regression, L2 (1.0), Newton steps, standardised inputs | logistic regression with AdaGrad (rate 0.3, L2 1e-4) and running mean/variance; `predict_proba_one` / `learn_one` as in River |
-| Trained | from scratch at every simulated midnight, on all labels known then | one label at a time, when it arrives |
-| Inputs | magnitude, log(1 + `t15_posts`), log(1 + `t15_lift`) (NULL → 0), log(1 + `t15_posts_place`), log(1 + `t0_posts_60m`), `t15_concurrent_quakes` (at most 10) | the same |
+| File | [model/batch_model.py](../src/seismic_attention/model/batch_model.py) | [model/online_model.py](../src/seismic_attention/model/online_model.py) |
+| To write | `INPUT_COLUMNS` (a subset of the contract) and `train(train_df)` | `features(row)` and `create_model()` |
+| Format | Spark ML `PipelineModel` whose `transform()` adds `probability` (recommended, e.g. `GBTClassifier`); or LightGBM: `FORMAT = "lightgbm"` and `train_lightgbm(features, covered)` returning a `lightgbm.Booster` | a River classifier or pipeline (`predict_proba_one`, `learn_one`), picklable |
+| Trained | by the batch layer at every simulated midnight, from scratch, on all labels known then (about 15,000) | one label at a time, when it arrives (48 h after T0); before the replay: test-then-train over the history |
+| Runs on | Spark ML: in the JVM of the executors (training and prediction); LightGBM: on the driver | the driver (speed layer) |
+| Time limit (`contract.py`) | training on 15,000 earthquakes ≤ 180 s | 15,000 predictions and updates ≤ 60 s; one prediction ≤ 20 ms |
+| Saved as | `hdfs:///models/coverage/batch/v000N/` (Spark ML) or `v000N.txt` (LightGBM) | `hdfs:///models/coverage/online/v000N.pkl` |
+| Placeholder now | logistic regression (Spark ML) on the magnitude and 5 log-scaled Bluesky counts | River `StandardScaler` → `LogisticRegression` on the same 6 inputs |
 
-**Model registry**: `data/processed/replay/registry/<batch|online>/v000N.json` and an `index.json` with
-`valid_from` and the training numbers. The real models only have to be saved in the same format
-(or `models.load_model` extended): the stream picks them up by `valid_from`.
+**Model registry on HDFS** (`hdfs:///models/coverage`, [registry.py](../src/seismic_attention/replay/registry.py)):
+the arrow from the batch layer to the speed layer.
+
+```
+batch layer (Airflow tasks batch_init, batch_day_N)        speed layer (stream job, driver in the airflow container)
+  trains batch_model.py on the labels known at midnight      for the earthquakes due at T0 + 15:
+  -> /models/coverage/batch/v000N/       the model             newest batch record with valid_from <= T0 + 15
+  -> /models/coverage/batch/v000N.json   its record  ------->  load the model once, predict (Spark ML: JVM)
+  warm start of online_model.py
+  -> /models/coverage/online/v0001.pkl + .json  ------------>  start of the online model
+                                                               once a simulated day:
+                                                     <-------  /models/coverage/online/v000N.pkl + .json
+```
+
+A record holds `version`, `valid_from` (the midnight whose labels the model was trained on), `format`, `path`
+and the training numbers (`n_train`, `fit_seconds`, `train_scores`). It is written after the model, under a
+temporary name and then renamed, so the stream never sees half a model. `batch_init` empties the registry
+before a replay.
 
 ## 5. Serving layer: predictions
 
@@ -229,8 +271,10 @@ $A python3 /opt/app/scripts/replay_controller.py finish
 $A spark-submit --conf spark.cores.max=2 /opt/app/scripts/spark_replay_compare.py
 ```
 
-Do not run `scripts/run_spark_tests.py` during a replay. Its container also answers to the name
-`spark-master`, and jobs can then fail with "Failed to connect to spark-master".
+The tests (`python scripts/run_spark_tests.py`) can run during a replay: they run in the service
+`spark-tests`, which does not answer to the name `spark-master`
+([test evidence](test_evidence/tests_service/README.md)). After a change in `docker/airflow/` (e.g. a new
+library for a model) rebuild the image: `docker compose --profile replay up -d --build airflow`.
 
 ## 7. Checks and results
 
@@ -254,6 +298,10 @@ Do not run `scripts/run_spark_tests.py` during a replay. Its container also answ
 | Online model: AUC / log loss | 0.78 / 0.42 (n = 29) | 0.63 / 0.61 (n = 177) |
 | Model versions: batch / online | 1 / 2 | 8 / 9 |
 | Run time | 4.5 min (+ 4 min init) | 44 min (the whole DAG) |
+
+The table is from the night of 10/11.12, with the first placeholder models. One day with the Spark ML
+and River models of section 4 (registry on HDFS): stream = batch 29 of 29, delay 10.2 / 17.7 / 26.3 s,
+batch AUC 0.70, online AUC 0.75 ([evidence 09](test_evidence/replay/09_replay_one_day_dag_models.txt)).
 
 Before the start, init reported for the week:
 - batch v1: 14,043 labels known by 2025-12-05 00:00 (last T0 2025-12-02 23:35), AUC 0.66 on its training labels;
@@ -281,7 +329,8 @@ Figure for the report and the presentation (delay of every prediction of the las
 3. **Bot verdicts change only at midnight.** The author tables are built by the batch layer for each day;
    the speed layer does not update them within a day. The batch table uses the same daily verdicts.
 4. **The delay depends on the replay speed** (section 5). A micro-batch with earthquakes runs a few small
-   Spark jobs on one core: about 5–8 s, more for the first ones after the start.
+   Spark jobs on one core: about 6–10 s with the batch model's prediction. The first earthquakes after the
+   start wait for the stream's first Spark jobs: up to about 25 s.
 5. **State lives in the driver.** The posts of the last 25 hours and the online model are in the memory
    of the stream job. After a crash a new run is needed (`reset`). The registry keeps the online model
    once a day, but not the posts.
@@ -295,10 +344,12 @@ Evidence: [docs/test_evidence/replay/](test_evidence/replay/README.md).
 | ID | Objective | Steps | Expected result | Actual result |
 |---|---|---|---|---|
 | REP-F-01 | The controller releases data at the right simulated time | `tests/test_replay_controller.py` (5 tests) | posts by `indexedAt`, earthquakes at T0, labels at T0 + 48 h; time windows open on the left; preload of 26 h without labels; one heartbeat per file, last; the clock stops at the end; files written at the replay speed; reset refuses other folders | passed (host and Spark container) |
-| REP-F-02 | Placeholder models, test-then-train and the registry | `tests/test_replay_models.py` (7 tests) | both models learn a known rule (AUC close to the true one) and survive saving; a label is used only after it arrives; the version valid at a time is chosen; metrics correct on hand-made rows | passed (host and Spark container) |
-| REP-F-03 | The speed layer gives the batch features and correct predictions | `tests/test_replay_speed.py` (Spark: preload and files in a wrong order) | features equal to the batch table for every earthquake; predicted once, not before T0 + 15; batch version by `valid_from`; online model learns every label in time order | passed (Spark container) |
-| REP-I-01 | One simulated day through NiFi → Kafka → Spark | the steps of section 6 for 2025-12-08, by hand and as the DAG `seismic_replay_aomori_day` | every step exits 0; the stream ends on the last line | passed by hand (288 files in 240 s, 29 predictions) and as the DAG `seismic_replay_aomori_day` (7 of 7 tasks, 5 min) |
+| REP-F-02 | Models in the replay: test-then-train, registry, the LightGBM path | `tests/test_replay_models.py` (6 tests) | metrics correct on hand-made rows; a label is used only after it arrives; the version valid at a time is chosen and every format survives saving; the LightGBM format trains, predicts and round-trips; `eda_t60_*` inputs are refused | passed (host and Spark container) |
+| REP-F-03 | The speed layer gives the batch features and correct predictions | `tests/test_replay_speed.py` (2 tests; Spark: preload, files in a wrong order, registry on a Hadoop file system) | features equal to the batch table for every earthquake; predicted once, not before T0 + 15; the batch version (Spark ML) chosen by `valid_from`; the online model (River) learns every label in time order; an earthquake computed late still gets the bot verdicts of its whole baseline | passed (Spark container) |
+| REP-F-04 | The model contract: what the batch and online models must meet | `tests/test_model_contract.py` (7 tests), `tests/test_model_contract_spark.py` (6 tests); in CI all tests also in the job `pytest-python38` | inputs known at T0 + 15 (no `eda_t60_*`); one probability per earthquake; batch fit on 15,000 earthquakes ≤ 180 s; online 15,000 steps ≤ 60 s and one prediction ≤ 20 ms; both models survive the registry; the code runs on Python 3.8 | passed (host, Spark container, Python 3.8 image) |
+| REP-I-01 | One simulated day through NiFi → Kafka → Spark | the steps of section 6 for 2025-12-08, by hand and as the DAG `seismic_replay_aomori_day` | every step exits 0; the stream ends on the last line | passed by hand (288 files in 240 s, 29 predictions) and as the DAG `seismic_replay_aomori_day` (7 of 7 tasks, 5 min); with the Spark ML and River models: 7 of 7 tasks, 5.7 min, 29 predictions |
 | REP-I-02 | The demo week in Airflow | DAG `seismic_replay_week` | all 21 tasks succeed | passed: 21 of 21 tasks, 44 min |
-| REP-Q-01 | Stream and batch give the same features | `spark_replay_compare.py` | equal in all model columns for every earthquake; none missing, extra or twice | day: 29 of 29; week: 177 of 177 |
-| REP-Q-02 | Predictions keep event time and emission time | `spark_replay_compare.py` | `t0`, `t_features`, `emitted_sim`, `emitted_wall` filled; delay ≥ 0 | day: real 7.5 s median; week: real 6.4 s median |
-| REP-Q-03 | No model sees a label before it is known | registry `index.json`, `online_learned` in the predictions | batch v1 trained on T0 + 48 h ≤ start; every version valid from its midnight; online count grows only with arrived labels | day: v1 from labels up to 2025-12-05 23:40 (T0); week: 8 batch versions, valid from each midnight 2025-12-05 .. 2025-12-12; v1 from labels with T0 up to 2025-12-02 23:35 |
+| REP-I-03 | The batch layer hands its model to the speed layer through HDFS | DAG `seismic_replay_aomori_day`; `hdfs dfs -ls -R /models/coverage` | the batch model (Spark ML `PipelineModel`) and its record are on HDFS before the stream starts; one online snapshot per simulated day; every prediction names the batch version it used | passed: `batch/v0001/` (4 stages) and `v0001.json` written at 09:19:46, the stream started at 09:19:51; online `v0001` (warm start) and `v0002` (end of 2025-12-08); 29 of 29 predictions with batch version 1 |
+| REP-Q-01 | Stream and batch give the same features | `spark_replay_compare.py` | equal in all model columns for every earthquake; none missing, extra or twice | day: 29 of 29; week: 177 of 177; day with the models: first 28 of 29 (an earthquake computed late missed the bot verdicts of its baseline's first day), after the fix in `verdict_days` 29 of 29 |
+| REP-Q-02 | Predictions keep event time and emission time | `spark_replay_compare.py` | `t0`, `t_features`, `emitted_sim`, `emitted_wall` filled; delay ≥ 0 | day: real 7.5 s median; week: real 6.4 s median; day with the models: real 10.2 s median, 26.3 s max (the first earthquakes wait for the stream's first Spark jobs) |
+| REP-Q-03 | No model sees a label before it is known | registry records on HDFS (`v000N.json`), `online_learned` in the predictions | batch v1 trained on T0 + 48 h ≤ start; every version valid from its midnight; online count grows only with arrived labels | day: v1 from labels up to 2025-12-05 23:40 (T0); week: 8 batch versions, valid from each midnight 2025-12-05 .. 2025-12-12; v1 from labels with T0 up to 2025-12-02 23:35; day with the models: v1 from labels known by 2025-12-08 00:00 (last T0 2025-12-05 23:40), online count 14,086 → 14,108 (22 labels) |

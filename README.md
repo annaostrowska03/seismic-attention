@@ -1,5 +1,11 @@
 # seismic-attention
 
+> **Models (MS3): where to plug them in.** Change only these files; the replay trains and runs them by itself.
+> - **Anna, batch (gradient boosting):** [`model/batch_model.py`](src/seismic_attention/model/batch_model.py): `INPUT_COLUMNS` and `train()` (Spark ML; LightGBM as the alternative).
+> - **Norbert, online (River):** [`model/online_model.py`](src/seismic_attention/model/online_model.py): `features()` and `create_model()`.
+> - Inputs and limits: [`model/contract.py`](src/seismic_attention/model/contract.py). It runs on Python 3.8 with river 0.19.0, lightgbm 4.6.0 ([versions](docker/airflow/requirements.txt)).
+> - Check: `python scripts/run_spark_tests.py -k contract` (CI also runs it on Python 3.8). Details: [docs/replay.md](docs/replay.md#4-batch-layer-and-models).
+
 **Internet as an Earthquake Sensor (USGS + Bluesky + GDELT)**
 Big Data Analytics project, Team MANG.
 

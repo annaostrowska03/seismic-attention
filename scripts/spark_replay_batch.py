@@ -5,16 +5,20 @@ simulated midnight. Dates come from data/processed/replay/state.json (written by
     spark-submit /opt/app/scripts/spark_replay_batch.py day --day 2025-12-06
 
 init:
-  - empties the HDFS outputs of an earlier run (predictions, stream features, checkpoint)
+  - empties the HDFS outputs of an earlier run (predictions, stream features, checkpoint, model registry)
   - input of the controller (data/processed/replay/input): posts indexed from 26 h before the start to
     the end (posts.tsv, from the curated table), earthquakes (quakes.jsonl, the same earthquakes and
     place data as the feature table), labels that become known during the replay (labels.jsonl)
   - author tables until=<day> for the start day and the 2 days before (the stream's first baselines)
-  - batch model v1: trained on the labels known at the start (T0 + 48 h <= start)
-  - online model v1: test-then-train over 2024-01-01 .. start with labels 48 h late (warm start), and the
-    inputs of the earthquakes whose labels arrive only during the replay (pending.json)
-day: the author table until=<day> and a new batch model trained on the labels known at <day> 00:00.
+  - batch model v1 (src/seismic_attention/model/batch_model.py): trained on the labels known at the start
+    (T0 + 48 h <= start), saved to the registry hdfs:///models/coverage/batch
+  - online model v1 (model/online_model.py, River): test-then-train over 2024-01-01 .. start with labels
+    48 h late (warm start), saved to hdfs:///models/coverage/online, and the inputs of the earthquakes whose
+    labels arrive only during the replay (pending.json)
+day: the author table until=<day> and a new batch model version trained on the labels known at <day> 00:00.
 Both print one "SUMMARY {...}" line and write it to data/processed/replay/out/.
+The models run on the driver (this container) or, for Spark ML, in the JVM of the executors: no Python model
+code goes to the Spark workers, which have no numpy.
 """
 import argparse
 import json
@@ -36,10 +40,10 @@ from pyspark.sql import SparkSession  # noqa: E402
 from pyspark.sql import functions as F  # noqa: E402
 
 from seismic_attention.bot_filter import rules  # noqa: E402
+from seismic_attention.model import contract, online_model  # noqa: E402
 from seismic_attention.replay.controller import iso, parse_time, read_json, write_json  # noqa: E402
-from seismic_attention.replay.models import (BatchLogistic, OnlineLogistic, model_input,  # noqa: E402
-                                             prequential, scores)
-from seismic_attention.replay.registry import Registry  # noqa: E402
+from seismic_attention.replay.models import predict_batch, prequential, scores, train_batch  # noqa: E402
+from seismic_attention.replay.registry import HadoopFiles, Registry  # noqa: E402
 from spark_bsky_features import period_quakes  # noqa: E402
 
 HDFS = "hdfs://namenode:9000"
@@ -51,12 +55,12 @@ AUTHORS_UNTIL = f"{HDFS}/curated/bsky/authors_until"
 PREDICTIONS = f"{HDFS}/serving/replay/predictions"
 STREAM_FEATURES = f"{HDFS}/replay/stream_features"
 CHECKPOINT = f"{HDFS}/checkpoints/replay_stream"
+MODELS = f"{HDFS}/models/coverage"  # model registry: batch/ and online/ (replay/registry.py)
 REPLAY = ROOT / "data" / "processed" / "replay"
 LABEL_DELAY = timedelta(hours=48)
 WINDOW = timedelta(minutes=15)
 PRELOAD = timedelta(hours=26)
 QUAKES_BEFORE = timedelta(hours=2)
-MODEL_COLUMNS = ["t15_posts", "t15_lift", "t15_posts_place", "t0_posts_60m", "t15_concurrent_quakes"]
 
 
 def session(name):
@@ -94,43 +98,51 @@ def author_tables(spark, days, rebuild=False):
 
 
 def labelled_quakes(spark):
-    """Every earthquake with its T0+15 features, magnitude and label (None = unknown): dicts by T0."""
-    quakes = period_quakes(spark.read.parquet(USGS)).select("id", "mag")
+    """Every earthquake of the feature table as the models get it (contract.model_row: USGS and Bluesky
+    columns known at T0+15), with ``t0`` and ``covered`` (1.0 / 0.0, None = unknown): dicts by T0."""
+    quakes = period_quakes(spark.read.parquet(USGS)).select("id", "time", "mag", "latitude", "longitude",
+                                                           "depth_km", "place")
     labels = spark.read.parquet(LABELS).select("id", "covered")
-    rows = (spark.read.parquet(FEATURES).select("id", "t0", *MODEL_COLUMNS)
+    rows = (spark.read.parquet(FEATURES).select("id", "t0", *contract.BLUESKY_COLUMNS)
             .join(quakes, "id").join(labels, "id", "left").orderBy("t0", "id").collect())
-    return [r.asDict() for r in rows]
+    out = []
+    for r in rows:
+        data = r.asDict()
+        row = contract.model_row(data, data)
+        row["t0"] = data["t0"]
+        row[contract.LABEL] = None if data["covered"] is None else float(data["covered"])
+        out.append(row)
+    return out
 
 
-def train_batch(rows, known_by):
-    """Placeholder batch model on all labels known at ``known_by`` (T0 + 48 h <= known_by)."""
-    train = [r for r in rows if r["covered"] is not None and r["t0"] + LABEL_DELAY <= known_by]
+def train_new_batch(spark, rows, known_by):
+    """batch_model.py trained on all labels known at ``known_by`` (T0 + 48 h <= known_by)."""
+    train = [r for r in rows if r[contract.LABEL] is not None and r["t0"] + LABEL_DELAY <= known_by]
     started = time.time()
-    xs, ys = [model_input(r) for r in train], [int(r["covered"]) for r in train]
-    model = BatchLogistic().fit(xs, ys)
-    info = {"labels_known_by": iso(known_by), "n_train": len(train),
-            "last_t0": iso(max(r["t0"] for r in train)), "iterations": model.iterations,
-            "train_scores": scores([model.predict_proba(x) for x in xs], ys),
-            "seconds": round(time.time() - started, 1)}
-    return model, info
+    fmt, model, info = train_batch(spark, train)
+    ps = predict_batch(spark, fmt, model, info["columns"], train)
+    info.update({"labels_known_by": iso(known_by), "last_t0": iso(max(r["t0"] for r in train)),
+                 "train_scores": scores([ps[r["id"]] for r in train], [int(r[contract.LABEL]) for r in train]),
+                 "seconds": round(time.time() - started, 1)})
+    return fmt, model, info
 
 
 def warm_start(rows, start):
-    """Online placeholder after test-then-train over the history before ``start`` (labels 48 h late)."""
-    quakes = [(r["id"], r["t0"] + WINDOW, model_input(r), None if r["covered"] is None else int(r["covered"]),
-               r["t0"] + LABEL_DELAY) for r in rows]
-    model = OnlineLogistic()
-    predictions, pending = prequential(quakes, model, until=start)
+    """online_model.py after test-then-train over the history before ``start`` (labels 48 h late)."""
+    inputs = {r["id"]: online_model.features(r) for r in rows}
+    quakes = [(r["id"], r["t0"] + WINDOW, inputs[r["id"]],
+               None if r[contract.LABEL] is None else int(r[contract.LABEL]), r["t0"] + LABEL_DELAY) for r in rows]
+    model = online_model.create_model()
+    started = time.time()
+    predictions, pending, learned = prequential(quakes, model, until=start)
     labelled = [(p, y) for _, p, y in predictions if y is not None]
     t0 = {r["id"]: r["t0"] for r in rows}
     recent = [(p, y) for qid, p, y in predictions if y is not None and t0[qid] >= start - timedelta(days=90)]
-    info = {"test_then_train_until": iso(start), "predicted": len(predictions), "learned": model.n,
-            "pending_labels": len(pending),
+    info = {"model": type(model).__name__, "test_then_train_until": iso(start), "predicted": len(predictions),
+            "learned": learned, "pending_labels": len(pending), "seconds": round(time.time() - started, 1),
             "prequential_all": scores([p for p, _ in labelled], [y for _, y in labelled]),
             "prequential_last_90_days": scores([p for p, _ in recent], [y for _, y in recent])}
-    waiting = set(pending)
-    inputs = {r["id"]: model_input(r) for r in rows if r["id"] in waiting}
-    return model, info, inputs
+    return model, info, {qid: inputs[qid] for qid in pending}
 
 
 def export_input(spark, start, end, rows, folder):
@@ -175,15 +187,15 @@ def report(name, summary):
 def init(spark, state):
     start, end = parse_time(state["start"]), parse_time(state["end"])
     started = time.time()
-    cleared = {path: delete(spark, path) for path in (PREDICTIONS, STREAM_FEATURES, CHECKPOINT)}
+    cleared = {path: delete(spark, path) for path in (PREDICTIONS, STREAM_FEATURES, CHECKPOINT, MODELS)}
     rows = labelled_quakes(spark)
     exported = export_input(spark, start, end, rows, REPLAY / "input")
     tables = author_tables(spark, [(start - timedelta(days=k)).date() for k in (2, 1, 0)])
-    registry = Registry(REPLAY / "registry")
-    batch, batch_info = train_batch(rows, start)
-    batch_version = registry.register("batch", batch.to_dict(), iso(start), batch_info)
+    registry = Registry(MODELS, HadoopFiles(spark))
+    fmt, batch, batch_info = train_new_batch(spark, rows, start)
+    batch_version = registry.register("batch", batch, fmt, iso(start), batch_info)
     online, online_info, pending = warm_start(rows, start)
-    online_version = registry.register("online", online.to_dict(), iso(start), online_info)
+    online_version = registry.register("online", online, "pickle", iso(start), online_info)
     write_json(REPLAY / "input" / "pending.json", pending)
     report("batch_init", {"start": iso(start), "end": iso(end), "cleared_hdfs": cleared, "input": exported,
                           "author_tables": tables, "batch_version": batch_version, "batch": batch_info,
@@ -198,8 +210,8 @@ def day(spark, state, day_text, rebuild=False):
         raise SystemExit(f"--day {day_text} is outside the replay {state['start']} .. {state['end']}")
     started = time.time()
     tables = author_tables(spark, [midnight.date()], rebuild=rebuild)
-    model, info = train_batch(labelled_quakes(spark), midnight)
-    version = Registry(REPLAY / "registry").register("batch", model.to_dict(), iso(midnight), info)
+    fmt, model, info = train_new_batch(spark, labelled_quakes(spark), midnight)
+    version = Registry(MODELS, HadoopFiles(spark)).register("batch", model, fmt, iso(midnight), info)
     report(f"batch_{day_text}", {"day": day_text, "author_tables": tables, "batch_version": version,
                                  "batch": info, "seconds": round(time.time() - started)})
 
