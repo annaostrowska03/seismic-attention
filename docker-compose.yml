@@ -259,6 +259,53 @@ services:
       retries: 30
       start_period: 90s
 
+  # ---------- Airflow: replay of a simulated week (docs/replay.md) ----------
+  # Only with the profile: docker compose --profile replay up -d airflow
+  # Standalone (SQLite, SequentialExecutor); UI on http://localhost:8085, user admin.
+  airflow:
+    build: ./docker/airflow
+    image: seismic-airflow:2.10.5
+    profiles: ["replay"]
+    hostname: airflow # Spark executors connect back to drivers started here
+    restart: unless-stopped
+    depends_on:
+      kafka:
+        condition: service_healthy
+      spark-master:
+        condition: service_started
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/app/airflow/dags
+      AIRFLOW__WEBSERVER__WORKERS: "2"
+      AIRFLOW__WEBSERVER__SECRET_KEY: seismic-attention-dev-key
+      AIRFLOW__SCHEDULER__DAG_DIR_LIST_INTERVAL: "30"
+      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-seismic}
+      NIFI_API: http://nifi:8080/nifi-api # used by scripts/nifi_replay_flow.py
+    command:
+      - bash
+      - -c
+      - |
+        airflow db migrate &&
+        (airflow users create --username admin --password "$$AIRFLOW_ADMIN_PASSWORD" \
+          --firstname Seismic --lastname Admin --role Admin --email admin@example.com || true) &&
+        exec airflow standalone
+    ports:
+      - "${AIRFLOW_PORT:-8085}:8080"
+    volumes:
+      - ./conf/spark/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+      - ./src:/opt/app/src:ro
+      - ./scripts:/opt/app/scripts:ro
+      - ./airflow:/opt/app/airflow:ro
+      - ./data:/opt/app/data
+      - spark_ivy:/root/.ivy2
+      - airflow_home:/opt/airflow
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/health -o /dev/null"]
+      interval: 20s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
 volumes:
   postgres_data:
   kafka_data:
@@ -270,3 +317,4 @@ volumes:
   nifi_flowfile:
   nifi_content:
   nifi_provenance:
+  airflow_home:

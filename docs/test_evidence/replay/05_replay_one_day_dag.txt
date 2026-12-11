@@ -1,0 +1,185 @@
+Test cases: REP-I-01, REP-Q-01, REP-Q-02 (one simulated day, 2025-12-08, as the Airflow DAG; after files are written to replay/tmp first)
+Command:    Airflow DAG seismic_replay_aomori_day, triggered with
+            docker compose --profile replay exec airflow airflow dags trigger seismic_replay_aomori_day
+Run at:     started 2026-12-11 07:21:52 UTC, ended 2026-12-11 07:26:52 UTC
+Exit code:  0 (DAG run state: success)
+------------------------------------------------------------------------
+== Airflow task instances (state, start, duration)
+DAG seismic_replay_aomori_day, run manual__2026-12-11T07:21:51+00:00: success
+started 2026-12-11 07:21:52 UTC, ended 2026-12-11 07:26:52 UTC
+total 5.0 min
+task           state     start (UTC)  seconds
+reset          success   07:21:53         4
+batch_init     success   07:21:58        18
+start_stream   success   07:22:17         6
+preload        success   07:22:25         1
+day_1          success   07:22:27       240
+finish         success   07:26:29         5
+compare        success   07:26:36        16
+------------------------------------------------------------------------
+== batch layer: out/batch_init.json
+{
+  "author_tables": {
+    "2025-12-06": "kept",
+    "2025-12-07": "kept",
+    "2025-12-08": "kept"
+  },
+  "batch": {
+    "iterations": 8,
+    "labels_known_by": "2025-12-08T00:00:00Z",
+    "last_t0": "2025-12-05T23:40:53.957000Z",
+    "n_train": 14086,
+    "seconds": 0.5,
+    "train_scores": {
+      "accuracy": 0.6259,
+      "auc": 0.6632,
+      "brier": 0.2131,
+      "covered_share": 0.6156,
+      "log_loss": 0.6042,
+      "n": 14086
+    }
+  },
+  "batch_version": 1,
+  "cleared_hdfs": {
+    "hdfs://namenode:9000/checkpoints/replay_stream": true,
+    "hdfs://namenode:9000/replay/stream_features": true,
+    "hdfs://namenode:9000/serving/replay/predictions": true
+  },
+  "end": "2025-12-09T00:00:00Z",
+  "input": {
+    "labels": 22,
+    "posts": 22039,
+    "quakes": 32
+  },
+  "online": {
+    "learned": 14086,
+    "pending_labels": 52,
+    "predicted": 14529,
+    "prequential_all": {
+      "accuracy": 0.6477,
+      "auc": 0.6712,
+      "brier": 0.2126,
+      "covered_share": 0.6159,
+      "log_loss": 0.606,
+      "n": 14138
+    },
+    "prequential_last_90_days": {
+      "accuracy": 0.688,
+      "auc": 0.6182,
+      "brier": 0.2012,
+      "covered_share": 0.6889,
+      "log_loss": 0.5812,
+      "n": 2128
+    },
+    "test_then_train_until": "2025-12-08T00:00:00Z"
+  },
+  "online_version": 1,
+  "seconds": 13,
+  "start": "2025-12-08T00:00:00Z"
+}
+------------------------------------------------------------------------
+== model registry: registry/batch/index.json
+[
+  {
+    "created": "2026-12-11T07:22:15.245096Z",
+    "info": {
+      "iterations": 8,
+      "labels_known_by": "2025-12-08T00:00:00Z",
+      "last_t0": "2025-12-05T23:40:53.957000Z",
+      "n_train": 14086,
+      "seconds": 0.5,
+      "train_scores": {
+        "accuracy": 0.6259,
+        "auc": 0.6632,
+        "brier": 0.2131,
+        "covered_share": 0.6156,
+        "log_loss": 0.6042,
+        "n": 14086
+      }
+    },
+    "name": "batch",
+    "valid_from": "2025-12-08T00:00:00Z",
+    "version": 1
+  }
+]
+------------------------------------------------------------------------
+== model registry: registry/online/index.json
+[
+  {
+    "created": "2026-12-11T07:22:15.441605Z",
+    "info": {
+      "learned": 14086,
+      "pending_labels": 52,
+      "predicted": 14529,
+      "prequential_all": {
+        "accuracy": 0.6477,
+        "auc": 0.6712,
+        "brier": 0.2126,
+        "covered_share": 0.6159,
+        "log_loss": 0.606,
+        "n": 14138
+      },
+      "prequential_last_90_days": {
+        "accuracy": 0.688,
+        "auc": 0.6182,
+        "brier": 0.2012,
+        "covered_share": 0.6889,
+        "log_loss": 0.5812,
+        "n": 2128
+      },
+      "test_then_train_until": "2025-12-08T00:00:00Z"
+    },
+    "name": "online",
+    "valid_from": "2025-12-08T00:00:00Z",
+    "version": 1
+  },
+  {
+    "created": "2026-12-11T07:26:29.781176Z",
+    "info": {
+      "learned": 14108,
+      "snapshot": "daily, by the speed layer"
+    },
+    "name": "online",
+    "valid_from": "2025-12-09T00:00:00Z",
+    "version": 2
+  }
+]
+------------------------------------------------------------------------
+== stream job: out/stream_summary.json
+{
+  "clock": "2025-12-09T00:00:00Z",
+  "counts": {
+    "batches": 151,
+    "labels": 22,
+    "learned": 22,
+    "missing_verdict_days": 0,
+    "posts": 22039,
+    "predictions": 29,
+    "quakes": 31
+  },
+  "ended": true,
+  "latency_real_s": {
+    "max": 12.54033,
+    "median": 5.61777,
+    "p90": 11.619766
+  },
+  "online_learned_total": 14108,
+  "posts_in_memory": 19013,
+  "quakes_done": 30,
+  "quakes_known": 31,
+  "stopped_by": "end line",
+  "time": 1796973992.1265562,
+  "updated": "2026-12-11T07:26:32.126526Z"
+}
+------------------------------------------------------------------------
+== checks: out/compare.txt
+Replay 2025-12-08T00:00:00Z .. 2025-12-09T00:00:00Z (speed 360.0x, 5 min per file)
+released: {"files": 290, "labels": 22, "posts": 22039, "quakes": 31}
+features: 29 of 29 earthquakes equal in all columns (expected 29, from the stream 29, missing 0, extra 0, duplicates 0)
+differences per column: {"t0": 0, "window_complete": 0, "t0_base_per_min": 0, "t0_posts_60m": 0, "t15_posts_all": 0, "t15_posts": 0, "t15_authors": 0, "t15_lift": 0, "t15_peak_per_min": 0, "t15_peak_minute": 0, "t15_posts_place": 0, "t15_concurrent_quakes": 0, "place_terms": 0}
+predictions: 29 (Hive seismic.replay_predictions: 29 rows)
+delay, simulated minutes after T0+15: {"n": 29, "median": 33.82, "p90": 68.061, "max": 79.425, "min": 21.553}
+delay, real seconds: {"n": 29, "median": 5.618, "p90": 11.62, "max": 12.54, "min": 4.102}
+batch model: {"n": 29, "covered_share": 0.7931, "log_loss": 0.4062, "brier": 0.143, "accuracy": 0.7931, "auc": 0.7029}
+online model: {"n": 29, "covered_share": 0.7931, "log_loss": 0.4231, "brier": 0.1481, "accuracy": 0.7931, "auc": 0.7826}
+registry: 1 batch versions, 2 online versions
