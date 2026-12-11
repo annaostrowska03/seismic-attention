@@ -108,6 +108,10 @@ docker compose exec spark-master /opt/spark/bin/spark-submit /opt/app/scripts/sp
 
 # tests (Spark tests need Java; this runs them in the Spark container)
 python scripts/run_spark_tests.py -k bot_filter
+
+# evaluation on the labelled sample (BOT-E-01; host Python with pyarrow, needs the local copy above)
+# -> data/processed/eval/bot_filter_eval.json and .txt
+python scripts/eval_bot_filter.py
 ```
 
 In Git Bash, prefix the `docker compose exec` commands with `MSYS_NO_PATHCONV=1`.
@@ -141,6 +145,7 @@ E = evaluation on hand-labelled data. Logs: [test_evidence/bot_filter/](test_evi
 | BOT-F-05 | Posts get the verdict of their author and `has_text` | `test_label_posts`, `test_several_rules_are_listed` | unknown author counts as a person; a post with only a link has text; all matching rules listed | passed |
 | BOT-F-06 | Only posts of the period before the cut-off are used | `test_author_table_uses_only_period_posts_before_until`, `test_parse_until`, `test_output_folder_name_of_a_cut_off` | a post exactly at the cut-off is left out; a wrong date is rejected; folder name without ":" | passed |
 | BOT-F-07 | Control numbers of the table | `test_summarize` | counts in total and per rule correct | passed |
+| BOT-F-08 | The evaluation computes what section 4 fixes | `tests/test_evaluation.py` | weighted precision, recall and F1 and bootstrap intervals within cells correct on hand-made rows; unsure left out, or counted both ways; label file read when saved by Excel (UTF-8 or Windows-1250, `;` or `,`); wrong values reported | passed |
 | BOT-I-01 | The Spark job builds the table from all posts in HDFS | run the job (section 6) | finishes; table and summary written | finished in 76 s; 223,461 authors |
 | BOT-Q-01 | The table covers every post of the period once | `posts` in the summary vs `in_period` in `bsky_summary.json` | equal | 1,370,530 = 1,370,530 |
-| BOT-E-01 | The filter on the labelled sample | protocol in section 4 | weighted precision ≥ 0.90 and weighted recall ≥ 0.80 | not run yet (labels on 2026-12-11) |
+| BOT-E-01 | The filter on the labelled sample | protocol in section 4; `python scripts/eval_bot_filter.py` | weighted precision ≥ 0.90 and weighted recall ≥ 0.80 | not run yet (labels on 2026-12-11) |
