@@ -1,0 +1,161 @@
+Test cases: REP-I-01, REP-Q-01, REP-Q-02, REP-Q-03 (one simulated day, 2025-12-08)
+Command:    replay_controller.py start-stream / preload / advance --until <next day> (per day) / finish,
+            then spark-submit scripts/spark_replay_compare.py (all inside the airflow container)
+Run at:     2026-12-11 07:26:23 (local time), 273 s
+Exit code:  0
+------------------------------------------------------------------------
+== batch layer before day 1 (spark_replay_batch.py init) -> out/batch_init.json
+{
+  "author_tables": {
+    "2025-12-06": "written in 70 s",
+    "2025-12-07": "written in 70 s",
+    "2025-12-08": "written in 67 s"
+  },
+  "batch": {
+    "iterations": 8,
+    "labels_known_by": "2025-12-08T00:00:00Z",
+    "last_t0": "2025-12-05T23:40:53.957000Z",
+    "n_train": 14086,
+    "seconds": 0.5,
+    "train_scores": {
+      "accuracy": 0.6259,
+      "auc": 0.6632,
+      "brier": 0.2131,
+      "covered_share": 0.6156,
+      "log_loss": 0.6042,
+      "n": 14086
+    }
+  },
+  "batch_version": 1,
+  "cleared_hdfs": {
+    "hdfs://namenode:9000/checkpoints/replay_stream": false,
+    "hdfs://namenode:9000/replay/stream_features": false,
+    "hdfs://namenode:9000/serving/replay/predictions": false
+  },
+  "end": "2025-12-09T00:00:00Z",
+  "input": {
+    "labels": 22,
+    "posts": 22039,
+    "quakes": 32
+  },
+  "online": {
+    "learned": 14086,
+    "pending_labels": 52,
+    "predicted": 14529,
+    "prequential_all": {
+      "accuracy": 0.6477,
+      "auc": 0.6712,
+      "brier": 0.2126,
+      "covered_share": 0.6159,
+      "log_loss": 0.606,
+      "n": 14138
+    },
+    "prequential_last_90_days": {
+      "accuracy": 0.688,
+      "auc": 0.6182,
+      "brier": 0.2012,
+      "covered_share": 0.6889,
+      "log_loss": 0.5812,
+      "n": 2128
+    },
+    "test_then_train_until": "2025-12-08T00:00:00Z"
+  },
+  "online_version": 1,
+  "seconds": 227,
+  "start": "2025-12-08T00:00:00Z"
+}
+------------------------------------------------------------------------
+== controller and stream (steps with their exit codes)
+start 2026-12-11T07:26:23
+=== start-stream start 2026-12-11T07:26:23
+stream job running (spark-submit pid 11193), log: /opt/app/data/processed/replay/out/stream.log
+=== start-stream exit 0 2026-12-11T07:26:32
+=== preload start 2026-12-11T07:26:32
+wrote 000000.jsonl: {"files": 1, "labels": 0, "posts": 3103, "quakes": 3}
+=== preload exit 0 2026-12-11T07:26:32
+=== day_1 start 2026-12-11T07:26:32
+288 files in 240 s; clock 2025-12-09T00:00:00Z; released so far {"files": 289, "labels": 22, "posts": 22039, "quakes": 31}
+=== day_1 exit 0 2026-12-11T07:30:33
+=== finish start 2026-12-11T07:30:33
+{
+  "clock": "2025-12-09T00:00:00Z",
+  "counts": {
+    "batches": 130,
+    "labels": 22,
+    "learned": 22,
+    "missing_verdict_days": 0,
+    "posts": 22039,
+    "predictions": 29,
+    "quakes": 31
+  },
+  "ended": true,
+  "latency_real_s": {
+    "max": 15.13488,
+    "median": 7.491754,
+    "p90": 14.086289
+  },
+  "online_learned_total": 14108,
+  "posts_in_memory": 19013,
+  "quakes_done": 30,
+  "quakes_known": 31,
+  "stopped_by": "end line",
+  "time": 1796970638.4327364,
+  "updated": "2026-12-11T06:30:38.432712Z"
+}
+=== finish exit 0 2026-12-11T07:30:38
+=== compare start 2026-12-11T07:30:38
+	---------------------------------------------------------------------
+	---------------------------------------------------------------------
+	---------------------------------------------------------------------
+Replay 2025-12-08T00:00:00Z .. 2025-12-09T00:00:00Z (speed 360x, 5 min per file)
+released: {"files": 290, "labels": 22, "posts": 22039, "quakes": 31}
+features: 29 of 29 earthquakes equal in all columns (expected 29, from the stream 29, missing 0, extra 0, duplicates 0)
+differences per column: {"t0": 0, "window_complete": 0, "t0_base_per_min": 0, "t0_posts_60m": 0, "t15_posts_all": 0, "t15_posts": 0, "t15_authors": 0, "t15_lift": 0, "t15_peak_per_min": 0, "t15_peak_minute": 0, "t15_posts_place": 0, "t15_concurrent_quakes": 0, "place_terms": 0}
+predictions: 29 (Hive seismic.replay_predictions: 29 rows)
+delay, simulated minutes after T0+15: {"n": 29, "median": 42.764, "p90": 83.061, "max": 94.425, "min": 30.093}
+delay, real seconds: {"n": 29, "median": 7.492, "p90": 14.086, "max": 15.135, "min": 5.114}
+batch model: {"n": 29, "covered_share": 0.7931, "log_loss": 0.4062, "brier": 0.143, "accuracy": 0.7931, "auc": 0.7029}
+online model: {"n": 29, "covered_share": 0.7931, "log_loss": 0.4231, "brier": 0.1481, "accuracy": 0.7931, "auc": 0.7826}
+registry: 1 batch versions, 2 online versions
+SUMMARY {"replay": {"start": "2025-12-08T00:00:00Z", "end": "2025-12-09T00:00:00Z", "speed": 360, "step_min": 5, "released": {"files": 290, "labels": 22, "posts": 22039, "quakes": 31}}, "features_stream_vs_batch": {"expected": 29, "stream": 29, "compared": 29, "equal_rows": 29, "differences_per_column": {"t0": 0, "window_complete": 0, "t0_base_per_min": 0, "t0_posts_60m": 0, "t15_posts_all": 0, "t15_posts": 0, "t15_authors": 0, "t15_lift": 0, "t15_peak_per_min": 0, "t15_peak_minute": 0, "t15_posts_place": 0, "t15_concurrent_quakes": 0, "place_terms": 0}, "differing_ids": [], "duplicate_ids_in_stream": 0, "missing_in_stream": [], "only_in_stream": []}, "predictions": 29, "latency_sim_min": {"n": 29, "median": 42.764, "p90": 83.061, "max": 94.425, "min": 30.093}, "latency_real_s": {"n": 29, "median": 7.492, "p90": 14.086, "max": 15.135, "min": 5.114}, "models": {"labelled": 29, "batch": {"n": 29, "covered_share": 0.7931, "log_loss": 0.4062, "brier": 0.143, "accuracy": 0.7931, "auc": 0.7029}, "online": {"n": 29, "covered_share": 0.7931, "log_loss": 0.4231, "brier": 0.1481, "accuracy": 0.7931, "auc": 0.7826}}, "stream": {"counts": {"batches": 130, "labels": 22, "learned": 22, "missing_verdict_days": 0, "posts": 22039, "predictions": 29, "quakes": 31}, "online_learned_total": 14108, "stopped_by": "end line"}, "batch_versions": 1, "online_versions": 2, "hive_table": {"name": "seismic.replay_predictions", "rows": 29}, "seconds": 12}
+=== compare exit 0 2026-12-11T07:30:56
+done 2026-12-11T07:30:56
+------------------------------------------------------------------------
+== out/stream_summary.json
+{
+  "clock": "2025-12-09T00:00:00Z",
+  "counts": {
+    "batches": 130,
+    "labels": 22,
+    "learned": 22,
+    "missing_verdict_days": 0,
+    "posts": 22039,
+    "predictions": 29,
+    "quakes": 31
+  },
+  "ended": true,
+  "latency_real_s": {
+    "max": 15.13488,
+    "median": 7.491754,
+    "p90": 14.086289
+  },
+  "online_learned_total": 14108,
+  "posts_in_memory": 19013,
+  "quakes_done": 30,
+  "quakes_known": 31,
+  "stopped_by": "end line",
+  "time": 1796970638.4327364,
+  "updated": "2026-12-11T06:30:38.432712Z"
+}
+------------------------------------------------------------------------
+== out/compare.txt
+Replay 2025-12-08T00:00:00Z .. 2025-12-09T00:00:00Z (speed 360x, 5 min per file)
+released: {"files": 290, "labels": 22, "posts": 22039, "quakes": 31}
+features: 29 of 29 earthquakes equal in all columns (expected 29, from the stream 29, missing 0, extra 0, duplicates 0)
+differences per column: {"t0": 0, "window_complete": 0, "t0_base_per_min": 0, "t0_posts_60m": 0, "t15_posts_all": 0, "t15_posts": 0, "t15_authors": 0, "t15_lift": 0, "t15_peak_per_min": 0, "t15_peak_minute": 0, "t15_posts_place": 0, "t15_concurrent_quakes": 0, "place_terms": 0}
+predictions: 29 (Hive seismic.replay_predictions: 29 rows)
+delay, simulated minutes after T0+15: {"n": 29, "median": 42.764, "p90": 83.061, "max": 94.425, "min": 30.093}
+delay, real seconds: {"n": 29, "median": 7.492, "p90": 14.086, "max": 15.135, "min": 5.114}
+batch model: {"n": 29, "covered_share": 0.7931, "log_loss": 0.4062, "brier": 0.143, "accuracy": 0.7931, "auc": 0.7029}
+online model: {"n": 29, "covered_share": 0.7931, "log_loss": 0.4231, "brier": 0.1481, "accuracy": 0.7931, "auc": 0.7826}
+registry: 1 batch versions, 2 online versions

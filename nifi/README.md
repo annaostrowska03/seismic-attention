@@ -9,6 +9,7 @@ Layout of HDFS and Hive: [docs/hdfs_layout.md](../docs/hdfs_layout.md).
 | `flows/usgs.json` | `USGS ingest` (8 processors) | USGS feed of M4.5+ events of the last hour, every 60 s | [docs/usgs.md](../docs/usgs.md) |
 | `flows/gdelt.json` | `gdelt-ingest` (15 processors) | newest GDELT GKG file, every 15 min | [docs/gdelt.md](../docs/gdelt.md) |
 | `flows/bsky.json` | `bluesky-ingest` (4 processors) | local daily files `data/raw/bsky/*.jsonl` written by the Python backfill | [docs/bluesky.md](../docs/bluesky.md) |
+| `flows/replay.json` | `replay` (3 processors) | files of the replay controller in `data/processed/replay/inbox`, one line = one Kafka message (topic `replay`) | [docs/replay.md](../docs/replay.md) |
 
 ## usgs.json
 
@@ -39,3 +40,14 @@ imported in the UI like `usgs.json`.
 Why the Bluesky flow reads local files and does not call the API: the search API needs a login token,
 paging, splitting of busy time windows and resuming after interruptions, which is done by the Python
 backfill (`scripts/bsky_backfill.py`); see [docs/bluesky.md](../docs/bluesky.md), section 2.
+
+## replay.json
+
+The replay of a simulated week (docs/replay.md) does not write to HDFS: it only moves the controller's
+files to the Kafka topic `replay`, in order (one partition, FIFO queues, one transaction per file). The
+group is created, emptied and started by the replay itself (`replay_controller.py reset`, Airflow task
+`reset`); by hand:
+
+```bash
+python scripts/nifi_replay_flow.py ensure    # or: stop | clean | status | export | delete
+```

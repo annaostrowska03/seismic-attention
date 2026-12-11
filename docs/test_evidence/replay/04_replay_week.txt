@@ -1,0 +1,591 @@
+Test cases: REP-I-02, REP-Q-01, REP-Q-02, REP-Q-03 (the demo week 2025-12-05 .. 12, 8 simulated days)
+Command:    Airflow DAG seismic_replay_week, triggered with
+            docker compose --profile replay exec airflow airflow dags trigger seismic_replay_week
+Run at:     started 2026-12-11 06:33:50 UTC, ended 2026-12-11 07:18:08 UTC
+Exit code:  0 (DAG run state: success)
+------------------------------------------------------------------------
+== Airflow task instances (state, start, duration)
+DAG seismic_replay_week, run manual__2026-12-11T06:33:49+00:00: success
+started 2026-12-11 06:33:50 UTC, ended 2026-12-11 07:18:08 UTC
+total 44.3 min
+task           state     start (UTC)  seconds
+reset          success   06:33:51         2
+batch_init     success   06:33:54       140
+start_stream   success   06:36:15         6
+preload        success   06:36:23         1
+day_1          success   06:36:26       240
+batch_day_2    success   06:40:28        14
+day_2          success   06:40:43       240
+batch_day_3    success   06:44:46        14
+day_3          success   06:45:01       240
+batch_day_4    success   06:49:03        12
+day_4          success   06:49:17       240
+batch_day_5    success   06:53:19       121
+day_5          success   06:55:21       240
+batch_day_6    success   06:59:23       120
+day_6          success   07:01:25       240
+batch_day_7    success   07:05:26       122
+day_7          success   07:07:30       240
+batch_day_8    success   07:11:32       122
+day_8          success   07:13:36       240
+finish         success   07:17:38        10
+compare        success   07:17:49        18
+------------------------------------------------------------------------
+== batch layer: out/batch_2025-12-06.json
+{
+  "author_tables": {
+    "2025-12-06": "kept"
+  },
+  "batch": {
+    "iterations": 8,
+    "labels_known_by": "2025-12-06T00:00:00Z",
+    "last_t0": "2025-12-03T22:47:13.075000Z",
+    "n_train": 14052,
+    "seconds": 0.4,
+    "train_scores": {
+      "accuracy": 0.6265,
+      "auc": 0.6638,
+      "brier": 0.2129,
+      "covered_share": 0.6162,
+      "log_loss": 0.6038,
+      "n": 14052
+    }
+  },
+  "batch_version": 2,
+  "day": "2025-12-06",
+  "seconds": 10
+}
+------------------------------------------------------------------------
+== batch layer: out/batch_2025-12-07.json
+{
+  "author_tables": {
+    "2025-12-07": "kept"
+  },
+  "batch": {
+    "iterations": 8,
+    "labels_known_by": "2025-12-07T00:00:00Z",
+    "last_t0": "2025-12-04T19:43:05.036000Z",
+    "n_train": 14069,
+    "seconds": 0.5,
+    "train_scores": {
+      "accuracy": 0.6264,
+      "auc": 0.6635,
+      "brier": 0.213,
+      "covered_share": 0.6161,
+      "log_loss": 0.604,
+      "n": 14069
+    }
+  },
+  "batch_version": 3,
+  "day": "2025-12-07",
+  "seconds": 9
+}
+------------------------------------------------------------------------
+== batch layer: out/batch_2025-12-08.json
+{
+  "author_tables": {
+    "2025-12-08": "kept"
+  },
+  "batch": {
+    "iterations": 8,
+    "labels_known_by": "2025-12-08T00:00:00Z",
+    "last_t0": "2025-12-05T23:40:53.957000Z",
+    "n_train": 14086,
+    "seconds": 0.4,
+    "train_scores": {
+      "accuracy": 0.6259,
+      "auc": 0.6632,
+      "brier": 0.2131,
+      "covered_share": 0.6156,
+      "log_loss": 0.6042,
+      "n": 14086
+    }
+  },
+  "batch_version": 4,
+  "day": "2025-12-08",
+  "seconds": 8
+}
+------------------------------------------------------------------------
+== batch layer: out/batch_2025-12-09.json
+{
+  "author_tables": {
+    "2025-12-09": "written in 110 s"
+  },
+  "batch": {
+    "iterations": 8,
+    "labels_known_by": "2025-12-09T00:00:00Z",
+    "last_t0": "2025-12-06T22:42:49.854000Z",
+    "n_train": 14108,
+    "seconds": 0.5,
+    "train_scores": {
+      "accuracy": 0.626,
+      "auc": 0.6633,
+      "brier": 0.213,
+      "covered_share": 0.616,
+      "log_loss": 0.6039,
+      "n": 14108
+    }
+  },
+  "batch_version": 5,
+  "day": "2025-12-09",
+  "seconds": 116
+}
+------------------------------------------------------------------------
+== batch layer: out/batch_2025-12-10.json
+{
+  "author_tables": {
+    "2025-12-10": "written in 110 s"
+  },
+  "batch": {
+    "iterations": 8,
+    "labels_known_by": "2025-12-10T00:00:00Z",
+    "last_t0": "2025-12-07T23:55:02.638000Z",
+    "n_train": 14140,
+    "seconds": 0.4,
+    "train_scores": {
+      "accuracy": 0.6262,
+      "auc": 0.6633,
+      "brier": 0.213,
+      "covered_share": 0.616,
+      "log_loss": 0.6039,
+      "n": 14140
+    }
+  },
+  "batch_version": 6,
+  "day": "2025-12-10",
+  "seconds": 116
+}
+------------------------------------------------------------------------
+== batch layer: out/batch_2025-12-11.json
+{
+  "author_tables": {
+    "2025-12-11": "written in 112 s"
+  },
+  "batch": {
+    "iterations": 8,
+    "labels_known_by": "2025-12-11T00:00:00Z",
+    "last_t0": "2025-12-08T23:59:06.545000Z",
+    "n_train": 14168,
+    "seconds": 0.4,
+    "train_scores": {
+      "accuracy": 0.6256,
+      "auc": 0.6636,
+      "brier": 0.2129,
+      "covered_share": 0.6163,
+      "log_loss": 0.6035,
+      "n": 14168
+    }
+  },
+  "batch_version": 7,
+  "day": "2025-12-11",
+  "seconds": 117
+}
+------------------------------------------------------------------------
+== batch layer: out/batch_2025-12-12.json
+{
+  "author_tables": {
+    "2025-12-12": "written in 112 s"
+  },
+  "batch": {
+    "iterations": 8,
+    "labels_known_by": "2025-12-12T00:00:00Z",
+    "last_t0": "2025-12-09T23:19:53.960000Z",
+    "n_train": 14195,
+    "seconds": 0.4,
+    "train_scores": {
+      "accuracy": 0.6236,
+      "auc": 0.6632,
+      "brier": 0.2129,
+      "covered_share": 0.6161,
+      "log_loss": 0.6036,
+      "n": 14195
+    }
+  },
+  "batch_version": 8,
+  "day": "2025-12-12",
+  "seconds": 118
+}
+------------------------------------------------------------------------
+== batch layer: out/batch_init.json
+{
+  "author_tables": {
+    "2025-12-03": "written in 61 s",
+    "2025-12-04": "written in 59 s",
+    "2025-12-05": "kept"
+  },
+  "batch": {
+    "iterations": 8,
+    "labels_known_by": "2025-12-05T00:00:00Z",
+    "last_t0": "2025-12-02T23:35:28.675000Z",
+    "n_train": 14043,
+    "seconds": 0.5,
+    "train_scores": {
+      "accuracy": 0.6266,
+      "auc": 0.6638,
+      "brier": 0.2129,
+      "covered_share": 0.6163,
+      "log_loss": 0.6038,
+      "n": 14043
+    }
+  },
+  "batch_version": 1,
+  "cleared_hdfs": {
+    "hdfs://namenode:9000/checkpoints/replay_stream": true,
+    "hdfs://namenode:9000/replay/stream_features": true,
+    "hdfs://namenode:9000/serving/replay/predictions": true
+  },
+  "end": "2025-12-13T00:00:00Z",
+  "input": {
+    "labels": 167,
+    "posts": 48248,
+    "quakes": 177
+  },
+  "online": {
+    "learned": 14043,
+    "pending_labels": 26,
+    "predicted": 14460,
+    "prequential_all": {
+      "accuracy": 0.648,
+      "auc": 0.6717,
+      "brier": 0.2125,
+      "covered_share": 0.6161,
+      "log_loss": 0.6059,
+      "n": 14069
+    },
+    "prequential_last_90_days": {
+      "accuracy": 0.6894,
+      "auc": 0.6131,
+      "brier": 0.2012,
+      "covered_share": 0.6903,
+      "log_loss": 0.5816,
+      "n": 2115
+    },
+    "test_then_train_until": "2025-12-05T00:00:00Z"
+  },
+  "online_version": 1,
+  "seconds": 135,
+  "start": "2025-12-05T00:00:00Z"
+}
+------------------------------------------------------------------------
+== model registry: registry/batch/index.json
+[
+  {
+    "created": "2026-12-11T06:36:13.576129Z",
+    "info": {
+      "iterations": 8,
+      "labels_known_by": "2025-12-05T00:00:00Z",
+      "last_t0": "2025-12-02T23:35:28.675000Z",
+      "n_train": 14043,
+      "seconds": 0.5,
+      "train_scores": {
+        "accuracy": 0.6266,
+        "auc": 0.6638,
+        "brier": 0.2129,
+        "covered_share": 0.6163,
+        "log_loss": 0.6038,
+        "n": 14043
+      }
+    },
+    "name": "batch",
+    "valid_from": "2025-12-05T00:00:00Z",
+    "version": 1
+  },
+  {
+    "created": "2026-12-11T06:40:42.297785Z",
+    "info": {
+      "iterations": 8,
+      "labels_known_by": "2025-12-06T00:00:00Z",
+      "last_t0": "2025-12-03T22:47:13.075000Z",
+      "n_train": 14052,
+      "seconds": 0.4,
+      "train_scores": {
+        "accuracy": 0.6265,
+        "auc": 0.6638,
+        "brier": 0.2129,
+        "covered_share": 0.6162,
+        "log_loss": 0.6038,
+        "n": 14052
+      }
+    },
+    "name": "batch",
+    "valid_from": "2025-12-06T00:00:00Z",
+    "version": 2
+  },
+  {
+    "created": "2026-12-11T06:44:59.759164Z",
+    "info": {
+      "iterations": 8,
+      "labels_known_by": "2025-12-07T00:00:00Z",
+      "last_t0": "2025-12-04T19:43:05.036000Z",
+      "n_train": 14069,
+      "seconds": 0.5,
+      "train_scores": {
+        "accuracy": 0.6264,
+        "auc": 0.6635,
+        "brier": 0.213,
+        "covered_share": 0.6161,
+        "log_loss": 0.604,
+        "n": 14069
+      }
+    },
+    "name": "batch",
+    "valid_from": "2025-12-07T00:00:00Z",
+    "version": 3
+  },
+  {
+    "created": "2026-12-11T06:49:15.336880Z",
+    "info": {
+      "iterations": 8,
+      "labels_known_by": "2025-12-08T00:00:00Z",
+      "last_t0": "2025-12-05T23:40:53.957000Z",
+      "n_train": 14086,
+      "seconds": 0.4,
+      "train_scores": {
+        "accuracy": 0.6259,
+        "auc": 0.6632,
+        "brier": 0.2131,
+        "covered_share": 0.6156,
+        "log_loss": 0.6042,
+        "n": 14086
+      }
+    },
+    "name": "batch",
+    "valid_from": "2025-12-08T00:00:00Z",
+    "version": 4
+  },
+  {
+    "created": "2026-12-11T06:55:19.035232Z",
+    "info": {
+      "iterations": 8,
+      "labels_known_by": "2025-12-09T00:00:00Z",
+      "last_t0": "2025-12-06T22:42:49.854000Z",
+      "n_train": 14108,
+      "seconds": 0.5,
+      "train_scores": {
+        "accuracy": 0.626,
+        "auc": 0.6633,
+        "brier": 0.213,
+        "covered_share": 0.616,
+        "log_loss": 0.6039,
+        "n": 14108
+      }
+    },
+    "name": "batch",
+    "valid_from": "2025-12-09T00:00:00Z",
+    "version": 5
+  },
+  {
+    "created": "2026-12-11T07:01:22.900114Z",
+    "info": {
+      "iterations": 8,
+      "labels_known_by": "2025-12-10T00:00:00Z",
+      "last_t0": "2025-12-07T23:55:02.638000Z",
+      "n_train": 14140,
+      "seconds": 0.4,
+      "train_scores": {
+        "accuracy": 0.6262,
+        "auc": 0.6633,
+        "brier": 0.213,
+        "covered_share": 0.616,
+        "log_loss": 0.6039,
+        "n": 14140
+      }
+    },
+    "name": "batch",
+    "valid_from": "2025-12-10T00:00:00Z",
+    "version": 6
+  },
+  {
+    "created": "2026-12-11T07:07:28.199504Z",
+    "info": {
+      "iterations": 8,
+      "labels_known_by": "2025-12-11T00:00:00Z",
+      "last_t0": "2025-12-08T23:59:06.545000Z",
+      "n_train": 14168,
+      "seconds": 0.4,
+      "train_scores": {
+        "accuracy": 0.6256,
+        "auc": 0.6636,
+        "brier": 0.2129,
+        "covered_share": 0.6163,
+        "log_loss": 0.6035,
+        "n": 14168
+      }
+    },
+    "name": "batch",
+    "valid_from": "2025-12-11T00:00:00Z",
+    "version": 7
+  },
+  {
+    "created": "2026-12-11T07:13:34.543563Z",
+    "info": {
+      "iterations": 8,
+      "labels_known_by": "2025-12-12T00:00:00Z",
+      "last_t0": "2025-12-09T23:19:53.960000Z",
+      "n_train": 14195,
+      "seconds": 0.4,
+      "train_scores": {
+        "accuracy": 0.6236,
+        "auc": 0.6632,
+        "brier": 0.2129,
+        "covered_share": 0.6161,
+        "log_loss": 0.6036,
+        "n": 14195
+      }
+    },
+    "name": "batch",
+    "valid_from": "2025-12-12T00:00:00Z",
+    "version": 8
+  }
+]
+------------------------------------------------------------------------
+== model registry: registry/online/index.json
+[
+  {
+    "created": "2026-12-11T06:36:13.792954Z",
+    "info": {
+      "learned": 14043,
+      "pending_labels": 26,
+      "predicted": 14460,
+      "prequential_all": {
+        "accuracy": 0.648,
+        "auc": 0.6717,
+        "brier": 0.2125,
+        "covered_share": 0.6161,
+        "log_loss": 0.6059,
+        "n": 14069
+      },
+      "prequential_last_90_days": {
+        "accuracy": 0.6894,
+        "auc": 0.6131,
+        "brier": 0.2012,
+        "covered_share": 0.6903,
+        "log_loss": 0.5816,
+        "n": 2115
+      },
+      "test_then_train_until": "2025-12-05T00:00:00Z"
+    },
+    "name": "online",
+    "valid_from": "2025-12-05T00:00:00Z",
+    "version": 1
+  },
+  {
+    "created": "2026-12-11T06:40:37.046218Z",
+    "info": {
+      "learned": 14052,
+      "snapshot": "daily, by the speed layer"
+    },
+    "name": "online",
+    "valid_from": "2025-12-06T00:00:00Z",
+    "version": 2
+  },
+  {
+    "created": "2026-12-11T06:44:46.833869Z",
+    "info": {
+      "learned": 14069,
+      "snapshot": "daily, by the speed layer"
+    },
+    "name": "online",
+    "valid_from": "2025-12-07T00:00:00Z",
+    "version": 3
+  },
+  {
+    "created": "2026-12-11T06:49:05.797644Z",
+    "info": {
+      "learned": 14086,
+      "snapshot": "daily, by the speed layer"
+    },
+    "name": "online",
+    "valid_from": "2025-12-08T00:00:00Z",
+    "version": 4
+  },
+  {
+    "created": "2026-12-11T06:53:19.805009Z",
+    "info": {
+      "learned": 14108,
+      "snapshot": "daily, by the speed layer"
+    },
+    "name": "online",
+    "valid_from": "2025-12-09T00:00:00Z",
+    "version": 5
+  },
+  {
+    "created": "2026-12-11T06:59:26.557232Z",
+    "info": {
+      "learned": 14140,
+      "snapshot": "daily, by the speed layer"
+    },
+    "name": "online",
+    "valid_from": "2025-12-10T00:00:00Z",
+    "version": 6
+  },
+  {
+    "created": "2026-12-11T07:05:29.784289Z",
+    "info": {
+      "learned": 14168,
+      "snapshot": "daily, by the speed layer"
+    },
+    "name": "online",
+    "valid_from": "2025-12-11T00:00:00Z",
+    "version": 7
+  },
+  {
+    "created": "2026-12-11T07:11:36.192074Z",
+    "info": {
+      "learned": 14195,
+      "snapshot": "daily, by the speed layer"
+    },
+    "name": "online",
+    "valid_from": "2025-12-12T00:00:00Z",
+    "version": 8
+  },
+  {
+    "created": "2026-12-11T07:17:39.770595Z",
+    "info": {
+      "learned": 14210,
+      "snapshot": "daily, by the speed layer"
+    },
+    "name": "online",
+    "valid_from": "2025-12-13T00:00:00Z",
+    "version": 9
+  }
+]
+------------------------------------------------------------------------
+== stream job: out/stream_summary.json
+{
+  "clock": "2025-12-13T00:00:00Z",
+  "counts": {
+    "batches": 970,
+    "labels": 167,
+    "learned": 167,
+    "missing_verdict_days": 0,
+    "posts": 48252,
+    "predictions": 177,
+    "quakes": 177
+  },
+  "ended": true,
+  "latency_real_s": {
+    "max": 10.889444,
+    "median": 6.434607,
+    "p90": 8.403994
+  },
+  "online_learned_total": 14210,
+  "posts_in_memory": 6974,
+  "quakes_done": 177,
+  "quakes_known": 177,
+  "stopped_by": "end line",
+  "time": 1796973463.6937447,
+  "updated": "2026-12-11T07:17:43.693731Z"
+}
+------------------------------------------------------------------------
+== checks: out/compare.txt
+Replay 2025-12-05T00:00:00Z .. 2025-12-13T00:00:00Z (speed 360.0x, 5 min per file)
+released: {"files": 2306, "labels": 167, "posts": 48248, "quakes": 177}
+features: 177 of 177 earthquakes equal in all columns (expected 177, from the stream 177, missing 0, extra 0, duplicates 0)
+differences per column: {"t0": 0, "window_complete": 0, "t0_base_per_min": 0, "t0_posts_60m": 0, "t15_posts_all": 0, "t15_posts": 0, "t15_authors": 0, "t15_lift": 0, "t15_peak_per_min": 0, "t15_peak_minute": 0, "t15_posts_place": 0, "t15_concurrent_quakes": 0, "place_terms": 0}
+predictions: 177 (Hive seismic.replay_predictions: 177 rows)
+delay, simulated minutes after T0+15: {"n": 177, "median": 38.374, "p90": 51.153, "max": 66.538, "min": 4.101}
+delay, real seconds: {"n": 177, "median": 6.435, "p90": 8.404, "max": 10.889, "min": 4.46}
+batch model: {"n": 177, "covered_share": 0.6441, "log_loss": 0.5844, "brier": 0.204, "accuracy": 0.6441, "auc": 0.65}
+online model: {"n": 177, "covered_share": 0.6441, "log_loss": 0.6078, "brier": 0.214, "accuracy": 0.6441, "auc": 0.6313}
+registry: 8 batch versions, 9 online versions

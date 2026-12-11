@@ -32,11 +32,16 @@ after `MSCK REPAIR TABLE <table>` (the `create` commands of the scripts below ru
 | Labels | `/curated/coverage_labels` (Parquet, one row per earthquake) | `coverage_labels` | `scripts/spark_coverage_labels.py` (rule: `src/seismic_attention/labels.py`) |
 | Bluesky stream | `/curated/bsky/stream_minute_parts_real_v1/batch_id=NNNNNNNN/` (Parquet, partial minute counts per micro-batch) | – (read by `scripts/compare_stream_batch.py`) | `scripts/spark_bsky_streaming.py` |
 | | `/checkpoints/bsky-minute-ms2-real-v1/` (Kafka offsets, deduplication state) | – | same |
+| Replay | `/serving/replay/predictions` (Parquet, one row per earthquake predicted by the speed layer) | `replay_predictions` | `scripts/spark_replay_stream.py`; Hive table: `scripts/spark_replay_compare.py` ([replay.md](replay.md)) |
+| | `/replay/stream_features` (features computed by the stream, for the stream-vs-batch check) | – | `scripts/spark_replay_stream.py` |
+| | `/checkpoints/replay_stream/` (Kafka offsets of the topic `replay`) | – | same |
 
 ## Outside HDFS
 
 - **Kafka topics** `usgs`, `gdelt`, `bsky` (3 partitions each): one message per record, written by NiFi;
   `usgs` is keyed by the event id. NiFi publishes in transactions, so consumers use `read_committed`.
+- **Kafka topic `replay`** (1 partition, recreated by every replay run): the lines of the replay
+  controller, see [replay.md](replay.md).
 - **PostgreSQL** holds only the Hive metastore (table definitions), no project data.
 - **Planned (MS3):** the serving layer in Apache Cassandra, with batch views written by the Spark batch
   jobs and real-time views written by Spark Structured Streaming; see [architecture.md](architecture.md).
