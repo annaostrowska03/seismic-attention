@@ -1,0 +1,769 @@
+Test cases: REP-I-02, REP-I-03, REP-Q-01 ... REP-Q-04 (the demo week 2025-12-05 .. 12 after the change: both models learn only from independent earthquakes, the aftershocks are still predicted; Spark ML and River models, registry on HDFS, raw post lines)
+Command:    Airflow DAG seismic_replay_week, triggered with
+            docker compose --profile replay exec airflow airflow dags trigger seismic_replay_week
+Run at:     started 2026-12-11 17:06:30 UTC, ended 2026-12-11 17:43:34 UTC
+Exit code:  0 (DAG run state: success)
+------------------------------------------------------------------------
+== Airflow task instances (state, start, duration)
+DAG seismic_replay_week, run manual__2026-12-11T17:06:29+00:00: success
+started 2026-12-11 17:06:30 UTC, ended 2026-12-11 17:43:34 UTC
+total 37.1 min
+task           state     start (UTC)  seconds
+reset          success   17:06:31         4
+batch_init     success   17:06:37        49
+start_stream   success   17:07:28        18
+preload        success   17:07:48         1
+day_1          success   17:07:51       240
+batch_day_2    success   17:11:53        24
+day_2          success   17:12:18       240
+batch_day_3    success   17:16:21        25
+day_3          success   17:16:47       240
+batch_day_4    success   17:20:49        26
+day_4          success   17:21:16       240
+batch_day_5    success   17:25:18        24
+day_5          success   17:25:44       240
+batch_day_6    success   17:29:46        24
+day_6          success   17:30:11       240
+batch_day_7    success   17:34:13        23
+day_7          success   17:34:38       240
+batch_day_8    success   17:38:40        22
+day_8          success   17:39:04       240
+finish         success   17:43:06         5
+compare        success   17:43:12        22
+------------------------------------------------------------------------
+== batch layer: out/batch_2025-12-06.json
+{
+  "author_tables": {
+    "2025-12-06": "kept"
+  },
+  "batch": {
+    "aftershocks_left_out": 5261,
+    "columns": [
+      "mag",
+      "t15_posts",
+      "t15_lift",
+      "t15_posts_place",
+      "t0_posts_60m",
+      "t15_concurrent_quakes"
+    ],
+    "fit_seconds": 6.7,
+    "format": "spark_ml",
+    "labels_known_by": "2025-12-06T00:00:00Z",
+    "last_t0": "2025-12-03T22:47:13.075000Z",
+    "n_train": 8791,
+    "seconds": 7.8,
+    "train_scores": {
+      "accuracy": 0.5663,
+      "auc": 0.5976,
+      "brier": 0.2373,
+      "covered_share": 0.5369,
+      "log_loss": 0.6639,
+      "n": 8791
+    }
+  },
+  "batch_version": 2,
+  "day": "2025-12-06",
+  "seconds": 18
+}
+------------------------------------------------------------------------
+== batch layer: out/batch_2025-12-07.json
+{
+  "author_tables": {
+    "2025-12-07": "kept"
+  },
+  "batch": {
+    "aftershocks_left_out": 5266,
+    "columns": [
+      "mag",
+      "t15_posts",
+      "t15_lift",
+      "t15_posts_place",
+      "t0_posts_60m",
+      "t15_concurrent_quakes"
+    ],
+    "fit_seconds": 7.8,
+    "format": "spark_ml",
+    "labels_known_by": "2025-12-07T00:00:00Z",
+    "last_t0": "2025-12-04T19:13:00.752000Z",
+    "n_train": 8803,
+    "seconds": 8.9,
+    "train_scores": {
+      "accuracy": 0.5655,
+      "auc": 0.5973,
+      "brier": 0.2373,
+      "covered_share": 0.5369,
+      "log_loss": 0.6639,
+      "n": 8803
+    }
+  },
+  "batch_version": 3,
+  "day": "2025-12-07",
+  "seconds": 18
+}
+------------------------------------------------------------------------
+== batch layer: out/batch_2025-12-08.json
+{
+  "author_tables": {
+    "2025-12-08": "kept"
+  },
+  "batch": {
+    "aftershocks_left_out": 5271,
+    "columns": [
+      "mag",
+      "t15_posts",
+      "t15_lift",
+      "t15_posts_place",
+      "t0_posts_60m",
+      "t15_concurrent_quakes"
+    ],
+    "fit_seconds": 8.2,
+    "format": "spark_ml",
+    "labels_known_by": "2025-12-08T00:00:00Z",
+    "last_t0": "2025-12-05T23:40:53.957000Z",
+    "n_train": 8815,
+    "seconds": 9.5,
+    "train_scores": {
+      "accuracy": 0.5654,
+      "auc": 0.5972,
+      "brier": 0.2373,
+      "covered_share": 0.5365,
+      "log_loss": 0.664,
+      "n": 8815
+    }
+  },
+  "batch_version": 4,
+  "day": "2025-12-08",
+  "seconds": 20
+}
+------------------------------------------------------------------------
+== batch layer: out/batch_2025-12-09.json
+{
+  "author_tables": {
+    "2025-12-09": "kept"
+  },
+  "batch": {
+    "aftershocks_left_out": 5282,
+    "columns": [
+      "mag",
+      "t15_posts",
+      "t15_lift",
+      "t15_posts_place",
+      "t0_posts_60m",
+      "t15_concurrent_quakes"
+    ],
+    "fit_seconds": 7.4,
+    "format": "spark_ml",
+    "labels_known_by": "2025-12-09T00:00:00Z",
+    "last_t0": "2025-12-06T20:48:08.874000Z",
+    "n_train": 8826,
+    "seconds": 8.8,
+    "train_scores": {
+      "accuracy": 0.5651,
+      "auc": 0.5972,
+      "brier": 0.2373,
+      "covered_share": 0.5367,
+      "log_loss": 0.6639,
+      "n": 8826
+    }
+  },
+  "batch_version": 5,
+  "day": "2025-12-09",
+  "seconds": 19
+}
+------------------------------------------------------------------------
+== batch layer: out/batch_2025-12-10.json
+{
+  "author_tables": {
+    "2025-12-10": "kept"
+  },
+  "batch": {
+    "aftershocks_left_out": 5295,
+    "columns": [
+      "mag",
+      "t15_posts",
+      "t15_lift",
+      "t15_posts_place",
+      "t0_posts_60m",
+      "t15_concurrent_quakes"
+    ],
+    "fit_seconds": 7.1,
+    "format": "spark_ml",
+    "labels_known_by": "2025-12-10T00:00:00Z",
+    "last_t0": "2025-12-07T23:14:13.413000Z",
+    "n_train": 8845,
+    "seconds": 8.1,
+    "train_scores": {
+      "accuracy": 0.5653,
+      "auc": 0.597,
+      "brier": 0.2373,
+      "covered_share": 0.5367,
+      "log_loss": 0.664,
+      "n": 8845
+    }
+  },
+  "batch_version": 6,
+  "day": "2025-12-10",
+  "seconds": 18
+}
+------------------------------------------------------------------------
+== batch layer: out/batch_2025-12-11.json
+{
+  "author_tables": {
+    "2025-12-11": "kept"
+  },
+  "batch": {
+    "aftershocks_left_out": 5310,
+    "columns": [
+      "mag",
+      "t15_posts",
+      "t15_lift",
+      "t15_posts_place",
+      "t0_posts_60m",
+      "t15_concurrent_quakes"
+    ],
+    "fit_seconds": 7.0,
+    "format": "spark_ml",
+    "labels_known_by": "2025-12-11T00:00:00Z",
+    "last_t0": "2025-12-08T20:31:36.800000Z",
+    "n_train": 8858,
+    "seconds": 8.1,
+    "train_scores": {
+      "accuracy": 0.5668,
+      "auc": 0.5968,
+      "brier": 0.2373,
+      "covered_share": 0.5369,
+      "log_loss": 0.6639,
+      "n": 8858
+    }
+  },
+  "batch_version": 7,
+  "day": "2025-12-11",
+  "seconds": 18
+}
+------------------------------------------------------------------------
+== batch layer: out/batch_2025-12-12.json
+{
+  "author_tables": {
+    "2025-12-12": "kept"
+  },
+  "batch": {
+    "aftershocks_left_out": 5325,
+    "columns": [
+      "mag",
+      "t15_posts",
+      "t15_lift",
+      "t15_posts_place",
+      "t0_posts_60m",
+      "t15_concurrent_quakes"
+    ],
+    "fit_seconds": 6.7,
+    "format": "spark_ml",
+    "labels_known_by": "2025-12-12T00:00:00Z",
+    "last_t0": "2025-12-09T19:48:26.724000Z",
+    "n_train": 8870,
+    "seconds": 7.9,
+    "train_scores": {
+      "accuracy": 0.5665,
+      "auc": 0.5965,
+      "brier": 0.2373,
+      "covered_share": 0.5369,
+      "log_loss": 0.6639,
+      "n": 8870
+    }
+  },
+  "batch_version": 8,
+  "day": "2025-12-12",
+  "seconds": 18
+}
+------------------------------------------------------------------------
+== batch layer: out/batch_init.json
+{
+  "author_tables": {
+    "2025-12-03": "kept",
+    "2025-12-04": "kept",
+    "2025-12-05": "kept"
+  },
+  "batch": {
+    "aftershocks_left_out": 5260,
+    "columns": [
+      "mag",
+      "t15_posts",
+      "t15_lift",
+      "t15_posts_place",
+      "t0_posts_60m",
+      "t15_concurrent_quakes"
+    ],
+    "fit_seconds": 6.0,
+    "format": "spark_ml",
+    "labels_known_by": "2025-12-05T00:00:00Z",
+    "last_t0": "2025-12-02T23:35:28.675000Z",
+    "n_train": 8783,
+    "seconds": 7.0,
+    "train_scores": {
+      "accuracy": 0.5655,
+      "auc": 0.5976,
+      "brier": 0.2373,
+      "covered_share": 0.5371,
+      "log_loss": 0.6639,
+      "n": 8783
+    }
+  },
+  "batch_version": 1,
+  "cleared_hdfs": {
+    "hdfs://namenode:9000/checkpoints/replay_stream": true,
+    "hdfs://namenode:9000/models/coverage": true,
+    "hdfs://namenode:9000/replay/stream_features": true,
+    "hdfs://namenode:9000/serving/replay/predictions": true
+  },
+  "end": "2025-12-13T00:00:00Z",
+  "input": {
+    "labels": 167,
+    "labels_of_aftershocks": 70,
+    "post_lines": 68026,
+    "posts": 48248,
+    "quakes": 177
+  },
+  "online": {
+    "aftershocks_not_learnt": 5266,
+    "learned": 8783,
+    "model": "Pipeline",
+    "pending_labels": 20,
+    "predicted": 14460,
+    "prequential_all": {
+      "accuracy": 0.5754,
+      "auc": 0.6041,
+      "brier": 0.2392,
+      "covered_share": 0.5369,
+      "log_loss": 0.6706,
+      "n": 8803
+    },
+    "prequential_last_90_days": {
+      "accuracy": 0.5562,
+      "auc": 0.5419,
+      "brier": 0.239,
+      "covered_share": 0.582,
+      "log_loss": 0.6673,
+      "n": 1201
+    },
+    "seconds": 0.3,
+    "test_then_train_until": "2025-12-05T00:00:00Z"
+  },
+  "online_version": 1,
+  "seconds": 43,
+  "start": "2025-12-05T00:00:00Z"
+}
+------------------------------------------------------------------------
+== model registry on HDFS after the run: hdfs dfs -ls -R /models/coverage
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:39 /models/coverage/batch
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:07 /models/coverage/batch/v0001
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:07 /models/coverage/batch/v0001/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:07 /models/coverage/batch/v0001/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        303 2026-12-11 17:07 /models/coverage/batch/v0001/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:07 /models/coverage/batch/v0001/stages
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:07 /models/coverage/batch/v0001/stages/0_SQLTransformer_cbacd34dd3ec
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:07 /models/coverage/batch/v0001/stages/0_SQLTransformer_cbacd34dd3ec/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:07 /models/coverage/batch/v0001/stages/0_SQLTransformer_cbacd34dd3ec/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        606 2026-12-11 17:07 /models/coverage/batch/v0001/stages/0_SQLTransformer_cbacd34dd3ec/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:07 /models/coverage/batch/v0001/stages/1_VectorAssembler_8e85ebc0dd55
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:07 /models/coverage/batch/v0001/stages/1_VectorAssembler_8e85ebc0dd55/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:07 /models/coverage/batch/v0001/stages/1_VectorAssembler_8e85ebc0dd55/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        350 2026-12-11 17:07 /models/coverage/batch/v0001/stages/1_VectorAssembler_8e85ebc0dd55/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:07 /models/coverage/batch/v0001/stages/2_StandardScaler_1e3415e7a133
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:07 /models/coverage/batch/v0001/stages/2_StandardScaler_1e3415e7a133/data
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:07 /models/coverage/batch/v0001/stages/2_StandardScaler_1e3415e7a133/data/_SUCCESS
+-rw-r--r--   1 root supergroup       2919 2026-12-11 17:07 /models/coverage/batch/v0001/stages/2_StandardScaler_1e3415e7a133/data/part-00000-368d817f-9e5b-40be-96c5-b6192b4d9cd0-c000.snappy.parquet
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:07 /models/coverage/batch/v0001/stages/2_StandardScaler_1e3415e7a133/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:07 /models/coverage/batch/v0001/stages/2_StandardScaler_1e3415e7a133/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        336 2026-12-11 17:07 /models/coverage/batch/v0001/stages/2_StandardScaler_1e3415e7a133/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:07 /models/coverage/batch/v0001/stages/3_LogisticRegression_b8939dac75d4
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:07 /models/coverage/batch/v0001/stages/3_LogisticRegression_b8939dac75d4/data
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:07 /models/coverage/batch/v0001/stages/3_LogisticRegression_b8939dac75d4/data/_SUCCESS
+-rw-r--r--   1 root supergroup       4591 2026-12-11 17:07 /models/coverage/batch/v0001/stages/3_LogisticRegression_b8939dac75d4/data/part-00000-58f9e56f-ccd7-4c74-ba7d-d15a7c76c90f-c000.snappy.parquet
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:07 /models/coverage/batch/v0001/stages/3_LogisticRegression_b8939dac75d4/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:07 /models/coverage/batch/v0001/stages/3_LogisticRegression_b8939dac75d4/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        593 2026-12-11 17:07 /models/coverage/batch/v0001/stages/3_LogisticRegression_b8939dac75d4/metadata/part-00000
+-rw-r--r--   1 root supergroup        617 2026-12-11 17:07 /models/coverage/batch/v0001.json
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:12 /models/coverage/batch/v0002
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:12 /models/coverage/batch/v0002/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:12 /models/coverage/batch/v0002/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        303 2026-12-11 17:12 /models/coverage/batch/v0002/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:12 /models/coverage/batch/v0002/stages
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:12 /models/coverage/batch/v0002/stages/0_SQLTransformer_618cf51d0a57
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:12 /models/coverage/batch/v0002/stages/0_SQLTransformer_618cf51d0a57/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:12 /models/coverage/batch/v0002/stages/0_SQLTransformer_618cf51d0a57/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        606 2026-12-11 17:12 /models/coverage/batch/v0002/stages/0_SQLTransformer_618cf51d0a57/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:12 /models/coverage/batch/v0002/stages/1_VectorAssembler_0e8cb62dab10
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:12 /models/coverage/batch/v0002/stages/1_VectorAssembler_0e8cb62dab10/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:12 /models/coverage/batch/v0002/stages/1_VectorAssembler_0e8cb62dab10/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        350 2026-12-11 17:12 /models/coverage/batch/v0002/stages/1_VectorAssembler_0e8cb62dab10/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:12 /models/coverage/batch/v0002/stages/2_StandardScaler_1a6b87d395b6
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:12 /models/coverage/batch/v0002/stages/2_StandardScaler_1a6b87d395b6/data
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:12 /models/coverage/batch/v0002/stages/2_StandardScaler_1a6b87d395b6/data/_SUCCESS
+-rw-r--r--   1 root supergroup       2919 2026-12-11 17:12 /models/coverage/batch/v0002/stages/2_StandardScaler_1a6b87d395b6/data/part-00000-fc000d2a-1ca3-4569-a06d-b984a7ecb211-c000.snappy.parquet
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:12 /models/coverage/batch/v0002/stages/2_StandardScaler_1a6b87d395b6/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:12 /models/coverage/batch/v0002/stages/2_StandardScaler_1a6b87d395b6/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        336 2026-12-11 17:12 /models/coverage/batch/v0002/stages/2_StandardScaler_1a6b87d395b6/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:12 /models/coverage/batch/v0002/stages/3_LogisticRegression_24befb69b4de
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:12 /models/coverage/batch/v0002/stages/3_LogisticRegression_24befb69b4de/data
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:12 /models/coverage/batch/v0002/stages/3_LogisticRegression_24befb69b4de/data/_SUCCESS
+-rw-r--r--   1 root supergroup       4592 2026-12-11 17:12 /models/coverage/batch/v0002/stages/3_LogisticRegression_24befb69b4de/data/part-00000-12b5633d-0317-413e-ac56-880ca6a26ccb-c000.snappy.parquet
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:12 /models/coverage/batch/v0002/stages/3_LogisticRegression_24befb69b4de/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:12 /models/coverage/batch/v0002/stages/3_LogisticRegression_24befb69b4de/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        593 2026-12-11 17:12 /models/coverage/batch/v0002/stages/3_LogisticRegression_24befb69b4de/metadata/part-00000
+-rw-r--r--   1 root supergroup        617 2026-12-11 17:12 /models/coverage/batch/v0002.json
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:16 /models/coverage/batch/v0003
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:16 /models/coverage/batch/v0003/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:16 /models/coverage/batch/v0003/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        303 2026-12-11 17:16 /models/coverage/batch/v0003/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:16 /models/coverage/batch/v0003/stages
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:16 /models/coverage/batch/v0003/stages/0_SQLTransformer_812f4f740633
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:16 /models/coverage/batch/v0003/stages/0_SQLTransformer_812f4f740633/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:16 /models/coverage/batch/v0003/stages/0_SQLTransformer_812f4f740633/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        606 2026-12-11 17:16 /models/coverage/batch/v0003/stages/0_SQLTransformer_812f4f740633/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:16 /models/coverage/batch/v0003/stages/1_VectorAssembler_fc3106aa710d
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:16 /models/coverage/batch/v0003/stages/1_VectorAssembler_fc3106aa710d/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:16 /models/coverage/batch/v0003/stages/1_VectorAssembler_fc3106aa710d/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        350 2026-12-11 17:16 /models/coverage/batch/v0003/stages/1_VectorAssembler_fc3106aa710d/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:16 /models/coverage/batch/v0003/stages/2_StandardScaler_360bdc54e612
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:16 /models/coverage/batch/v0003/stages/2_StandardScaler_360bdc54e612/data
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:16 /models/coverage/batch/v0003/stages/2_StandardScaler_360bdc54e612/data/_SUCCESS
+-rw-r--r--   1 root supergroup       2919 2026-12-11 17:16 /models/coverage/batch/v0003/stages/2_StandardScaler_360bdc54e612/data/part-00000-64fdf5a1-26d7-492e-8385-5c2cfa9aecb5-c000.snappy.parquet
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:16 /models/coverage/batch/v0003/stages/2_StandardScaler_360bdc54e612/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:16 /models/coverage/batch/v0003/stages/2_StandardScaler_360bdc54e612/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        336 2026-12-11 17:16 /models/coverage/batch/v0003/stages/2_StandardScaler_360bdc54e612/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:16 /models/coverage/batch/v0003/stages/3_LogisticRegression_734e432d1697
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:16 /models/coverage/batch/v0003/stages/3_LogisticRegression_734e432d1697/data
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:16 /models/coverage/batch/v0003/stages/3_LogisticRegression_734e432d1697/data/_SUCCESS
+-rw-r--r--   1 root supergroup       4592 2026-12-11 17:16 /models/coverage/batch/v0003/stages/3_LogisticRegression_734e432d1697/data/part-00000-de6fb2d4-389d-428a-a7de-0a6d507e48fd-c000.snappy.parquet
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:16 /models/coverage/batch/v0003/stages/3_LogisticRegression_734e432d1697/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:16 /models/coverage/batch/v0003/stages/3_LogisticRegression_734e432d1697/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        593 2026-12-11 17:16 /models/coverage/batch/v0003/stages/3_LogisticRegression_734e432d1697/metadata/part-00000
+-rw-r--r--   1 root supergroup        617 2026-12-11 17:16 /models/coverage/batch/v0003.json
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:21 /models/coverage/batch/v0004
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:21 /models/coverage/batch/v0004/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:21 /models/coverage/batch/v0004/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        303 2026-12-11 17:21 /models/coverage/batch/v0004/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:21 /models/coverage/batch/v0004/stages
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:21 /models/coverage/batch/v0004/stages/0_SQLTransformer_8c2a8cf93416
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:21 /models/coverage/batch/v0004/stages/0_SQLTransformer_8c2a8cf93416/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:21 /models/coverage/batch/v0004/stages/0_SQLTransformer_8c2a8cf93416/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        606 2026-12-11 17:21 /models/coverage/batch/v0004/stages/0_SQLTransformer_8c2a8cf93416/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:21 /models/coverage/batch/v0004/stages/1_VectorAssembler_773b2774164c
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:21 /models/coverage/batch/v0004/stages/1_VectorAssembler_773b2774164c/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:21 /models/coverage/batch/v0004/stages/1_VectorAssembler_773b2774164c/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        350 2026-12-11 17:21 /models/coverage/batch/v0004/stages/1_VectorAssembler_773b2774164c/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:21 /models/coverage/batch/v0004/stages/2_StandardScaler_59b5fa6a043d
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:21 /models/coverage/batch/v0004/stages/2_StandardScaler_59b5fa6a043d/data
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:21 /models/coverage/batch/v0004/stages/2_StandardScaler_59b5fa6a043d/data/_SUCCESS
+-rw-r--r--   1 root supergroup       2919 2026-12-11 17:21 /models/coverage/batch/v0004/stages/2_StandardScaler_59b5fa6a043d/data/part-00000-724f8bde-472c-43ad-a4cc-d2450cead4f5-c000.snappy.parquet
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:21 /models/coverage/batch/v0004/stages/2_StandardScaler_59b5fa6a043d/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:21 /models/coverage/batch/v0004/stages/2_StandardScaler_59b5fa6a043d/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        336 2026-12-11 17:21 /models/coverage/batch/v0004/stages/2_StandardScaler_59b5fa6a043d/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:21 /models/coverage/batch/v0004/stages/3_LogisticRegression_f68d1f6c801e
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:21 /models/coverage/batch/v0004/stages/3_LogisticRegression_f68d1f6c801e/data
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:21 /models/coverage/batch/v0004/stages/3_LogisticRegression_f68d1f6c801e/data/_SUCCESS
+-rw-r--r--   1 root supergroup       4592 2026-12-11 17:21 /models/coverage/batch/v0004/stages/3_LogisticRegression_f68d1f6c801e/data/part-00000-063dd810-08a4-4bae-a42d-8891bfea9f21-c000.snappy.parquet
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:21 /models/coverage/batch/v0004/stages/3_LogisticRegression_f68d1f6c801e/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:21 /models/coverage/batch/v0004/stages/3_LogisticRegression_f68d1f6c801e/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        593 2026-12-11 17:21 /models/coverage/batch/v0004/stages/3_LogisticRegression_f68d1f6c801e/metadata/part-00000
+-rw-r--r--   1 root supergroup        616 2026-12-11 17:21 /models/coverage/batch/v0004.json
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:25 /models/coverage/batch/v0005
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:25 /models/coverage/batch/v0005/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:25 /models/coverage/batch/v0005/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        303 2026-12-11 17:25 /models/coverage/batch/v0005/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:25 /models/coverage/batch/v0005/stages
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:25 /models/coverage/batch/v0005/stages/0_SQLTransformer_1af99cd517ae
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:25 /models/coverage/batch/v0005/stages/0_SQLTransformer_1af99cd517ae/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:25 /models/coverage/batch/v0005/stages/0_SQLTransformer_1af99cd517ae/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        606 2026-12-11 17:25 /models/coverage/batch/v0005/stages/0_SQLTransformer_1af99cd517ae/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:25 /models/coverage/batch/v0005/stages/1_VectorAssembler_12c0e744e7a7
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:25 /models/coverage/batch/v0005/stages/1_VectorAssembler_12c0e744e7a7/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:25 /models/coverage/batch/v0005/stages/1_VectorAssembler_12c0e744e7a7/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        350 2026-12-11 17:25 /models/coverage/batch/v0005/stages/1_VectorAssembler_12c0e744e7a7/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:25 /models/coverage/batch/v0005/stages/2_StandardScaler_7049052f67ee
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:25 /models/coverage/batch/v0005/stages/2_StandardScaler_7049052f67ee/data
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:25 /models/coverage/batch/v0005/stages/2_StandardScaler_7049052f67ee/data/_SUCCESS
+-rw-r--r--   1 root supergroup       2919 2026-12-11 17:25 /models/coverage/batch/v0005/stages/2_StandardScaler_7049052f67ee/data/part-00000-916489cd-b93c-4a6a-b76b-9c344b9e0633-c000.snappy.parquet
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:25 /models/coverage/batch/v0005/stages/2_StandardScaler_7049052f67ee/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:25 /models/coverage/batch/v0005/stages/2_StandardScaler_7049052f67ee/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        336 2026-12-11 17:25 /models/coverage/batch/v0005/stages/2_StandardScaler_7049052f67ee/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:25 /models/coverage/batch/v0005/stages/3_LogisticRegression_b8fa144ae29d
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:25 /models/coverage/batch/v0005/stages/3_LogisticRegression_b8fa144ae29d/data
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:25 /models/coverage/batch/v0005/stages/3_LogisticRegression_b8fa144ae29d/data/_SUCCESS
+-rw-r--r--   1 root supergroup       4592 2026-12-11 17:25 /models/coverage/batch/v0005/stages/3_LogisticRegression_b8fa144ae29d/data/part-00000-78ecdf82-5214-430d-a32f-015109741a23-c000.snappy.parquet
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:25 /models/coverage/batch/v0005/stages/3_LogisticRegression_b8fa144ae29d/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:25 /models/coverage/batch/v0005/stages/3_LogisticRegression_b8fa144ae29d/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        593 2026-12-11 17:25 /models/coverage/batch/v0005/stages/3_LogisticRegression_b8fa144ae29d/metadata/part-00000
+-rw-r--r--   1 root supergroup        617 2026-12-11 17:25 /models/coverage/batch/v0005.json
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:30 /models/coverage/batch/v0006
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:30 /models/coverage/batch/v0006/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:30 /models/coverage/batch/v0006/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        303 2026-12-11 17:30 /models/coverage/batch/v0006/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:30 /models/coverage/batch/v0006/stages
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:30 /models/coverage/batch/v0006/stages/0_SQLTransformer_56e2ecce74a3
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:30 /models/coverage/batch/v0006/stages/0_SQLTransformer_56e2ecce74a3/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:30 /models/coverage/batch/v0006/stages/0_SQLTransformer_56e2ecce74a3/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        606 2026-12-11 17:30 /models/coverage/batch/v0006/stages/0_SQLTransformer_56e2ecce74a3/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:30 /models/coverage/batch/v0006/stages/1_VectorAssembler_40a593d95d31
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:30 /models/coverage/batch/v0006/stages/1_VectorAssembler_40a593d95d31/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:30 /models/coverage/batch/v0006/stages/1_VectorAssembler_40a593d95d31/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        350 2026-12-11 17:30 /models/coverage/batch/v0006/stages/1_VectorAssembler_40a593d95d31/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:30 /models/coverage/batch/v0006/stages/2_StandardScaler_a3f32432d7fe
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:30 /models/coverage/batch/v0006/stages/2_StandardScaler_a3f32432d7fe/data
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:30 /models/coverage/batch/v0006/stages/2_StandardScaler_a3f32432d7fe/data/_SUCCESS
+-rw-r--r--   1 root supergroup       2919 2026-12-11 17:30 /models/coverage/batch/v0006/stages/2_StandardScaler_a3f32432d7fe/data/part-00000-0b53ec10-96f9-46a7-bf74-1042774b418b-c000.snappy.parquet
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:30 /models/coverage/batch/v0006/stages/2_StandardScaler_a3f32432d7fe/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:30 /models/coverage/batch/v0006/stages/2_StandardScaler_a3f32432d7fe/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        336 2026-12-11 17:30 /models/coverage/batch/v0006/stages/2_StandardScaler_a3f32432d7fe/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:30 /models/coverage/batch/v0006/stages/3_LogisticRegression_753e0ff1d3b1
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:30 /models/coverage/batch/v0006/stages/3_LogisticRegression_753e0ff1d3b1/data
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:30 /models/coverage/batch/v0006/stages/3_LogisticRegression_753e0ff1d3b1/data/_SUCCESS
+-rw-r--r--   1 root supergroup       4592 2026-12-11 17:30 /models/coverage/batch/v0006/stages/3_LogisticRegression_753e0ff1d3b1/data/part-00000-1bfeb11c-d0b3-48a0-9914-2bd5fc644434-c000.snappy.parquet
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:30 /models/coverage/batch/v0006/stages/3_LogisticRegression_753e0ff1d3b1/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:30 /models/coverage/batch/v0006/stages/3_LogisticRegression_753e0ff1d3b1/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        593 2026-12-11 17:30 /models/coverage/batch/v0006/stages/3_LogisticRegression_753e0ff1d3b1/metadata/part-00000
+-rw-r--r--   1 root supergroup        615 2026-12-11 17:30 /models/coverage/batch/v0006.json
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:34 /models/coverage/batch/v0007
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:34 /models/coverage/batch/v0007/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:34 /models/coverage/batch/v0007/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        303 2026-12-11 17:34 /models/coverage/batch/v0007/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:34 /models/coverage/batch/v0007/stages
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:34 /models/coverage/batch/v0007/stages/0_SQLTransformer_44fb94df001b
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:34 /models/coverage/batch/v0007/stages/0_SQLTransformer_44fb94df001b/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:34 /models/coverage/batch/v0007/stages/0_SQLTransformer_44fb94df001b/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        606 2026-12-11 17:34 /models/coverage/batch/v0007/stages/0_SQLTransformer_44fb94df001b/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:34 /models/coverage/batch/v0007/stages/1_VectorAssembler_1b9ea663713c
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:34 /models/coverage/batch/v0007/stages/1_VectorAssembler_1b9ea663713c/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:34 /models/coverage/batch/v0007/stages/1_VectorAssembler_1b9ea663713c/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        350 2026-12-11 17:34 /models/coverage/batch/v0007/stages/1_VectorAssembler_1b9ea663713c/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:34 /models/coverage/batch/v0007/stages/2_StandardScaler_6518b230c40e
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:34 /models/coverage/batch/v0007/stages/2_StandardScaler_6518b230c40e/data
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:34 /models/coverage/batch/v0007/stages/2_StandardScaler_6518b230c40e/data/_SUCCESS
+-rw-r--r--   1 root supergroup       2919 2026-12-11 17:34 /models/coverage/batch/v0007/stages/2_StandardScaler_6518b230c40e/data/part-00000-1a67df46-087f-45c1-b059-1d27a1c1b01c-c000.snappy.parquet
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:34 /models/coverage/batch/v0007/stages/2_StandardScaler_6518b230c40e/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:34 /models/coverage/batch/v0007/stages/2_StandardScaler_6518b230c40e/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        336 2026-12-11 17:34 /models/coverage/batch/v0007/stages/2_StandardScaler_6518b230c40e/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:34 /models/coverage/batch/v0007/stages/3_LogisticRegression_68626738fc4a
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:34 /models/coverage/batch/v0007/stages/3_LogisticRegression_68626738fc4a/data
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:34 /models/coverage/batch/v0007/stages/3_LogisticRegression_68626738fc4a/data/_SUCCESS
+-rw-r--r--   1 root supergroup       4592 2026-12-11 17:34 /models/coverage/batch/v0007/stages/3_LogisticRegression_68626738fc4a/data/part-00000-e0b54660-28b9-4aa7-bcd8-97990b6740fd-c000.snappy.parquet
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:34 /models/coverage/batch/v0007/stages/3_LogisticRegression_68626738fc4a/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:34 /models/coverage/batch/v0007/stages/3_LogisticRegression_68626738fc4a/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        593 2026-12-11 17:34 /models/coverage/batch/v0007/stages/3_LogisticRegression_68626738fc4a/metadata/part-00000
+-rw-r--r--   1 root supergroup        617 2026-12-11 17:34 /models/coverage/batch/v0007.json
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:39 /models/coverage/batch/v0008
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:39 /models/coverage/batch/v0008/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:39 /models/coverage/batch/v0008/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        303 2026-12-11 17:39 /models/coverage/batch/v0008/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:39 /models/coverage/batch/v0008/stages
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:39 /models/coverage/batch/v0008/stages/0_SQLTransformer_46b7703fe607
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:39 /models/coverage/batch/v0008/stages/0_SQLTransformer_46b7703fe607/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:39 /models/coverage/batch/v0008/stages/0_SQLTransformer_46b7703fe607/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        606 2026-12-11 17:39 /models/coverage/batch/v0008/stages/0_SQLTransformer_46b7703fe607/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:39 /models/coverage/batch/v0008/stages/1_VectorAssembler_17660d301a35
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:39 /models/coverage/batch/v0008/stages/1_VectorAssembler_17660d301a35/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:39 /models/coverage/batch/v0008/stages/1_VectorAssembler_17660d301a35/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        350 2026-12-11 17:39 /models/coverage/batch/v0008/stages/1_VectorAssembler_17660d301a35/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:39 /models/coverage/batch/v0008/stages/2_StandardScaler_57a924568a10
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:39 /models/coverage/batch/v0008/stages/2_StandardScaler_57a924568a10/data
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:39 /models/coverage/batch/v0008/stages/2_StandardScaler_57a924568a10/data/_SUCCESS
+-rw-r--r--   1 root supergroup       2919 2026-12-11 17:39 /models/coverage/batch/v0008/stages/2_StandardScaler_57a924568a10/data/part-00000-74a1f6ef-cc27-4c1e-a86c-3ce5df68a809-c000.snappy.parquet
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:39 /models/coverage/batch/v0008/stages/2_StandardScaler_57a924568a10/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:39 /models/coverage/batch/v0008/stages/2_StandardScaler_57a924568a10/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        336 2026-12-11 17:39 /models/coverage/batch/v0008/stages/2_StandardScaler_57a924568a10/metadata/part-00000
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:39 /models/coverage/batch/v0008/stages/3_LogisticRegression_d99c61b93c04
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:39 /models/coverage/batch/v0008/stages/3_LogisticRegression_d99c61b93c04/data
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:39 /models/coverage/batch/v0008/stages/3_LogisticRegression_d99c61b93c04/data/_SUCCESS
+-rw-r--r--   1 root supergroup       4592 2026-12-11 17:39 /models/coverage/batch/v0008/stages/3_LogisticRegression_d99c61b93c04/data/part-00000-8ccc32cf-a7ff-47de-9ecc-9b1f9837985a-c000.snappy.parquet
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:39 /models/coverage/batch/v0008/stages/3_LogisticRegression_d99c61b93c04/metadata
+-rw-r--r--   1 root supergroup          0 2026-12-11 17:39 /models/coverage/batch/v0008/stages/3_LogisticRegression_d99c61b93c04/metadata/_SUCCESS
+-rw-r--r--   1 root supergroup        593 2026-12-11 17:39 /models/coverage/batch/v0008/stages/3_LogisticRegression_d99c61b93c04/metadata/part-00000
+-rw-r--r--   1 root supergroup        617 2026-12-11 17:39 /models/coverage/batch/v0008.json
+drwxr-xr-x   - root supergroup          0 2026-12-11 17:43 /models/coverage/online
+-rw-r--r--   1 root supergroup        642 2026-12-11 17:07 /models/coverage/online/v0001.json
+-rw-r--r--   1 root supergroup       1169 2026-12-11 17:07 /models/coverage/online/v0001.pkl
+-rw-r--r--   1 root supergroup        258 2026-12-11 17:12 /models/coverage/online/v0002.json
+-rw-r--r--   1 root supergroup       1203 2026-12-11 17:12 /models/coverage/online/v0002.pkl
+-rw-r--r--   1 root supergroup        258 2026-12-11 17:16 /models/coverage/online/v0003.json
+-rw-r--r--   1 root supergroup       1203 2026-12-11 17:16 /models/coverage/online/v0003.pkl
+-rw-r--r--   1 root supergroup        258 2026-12-11 17:20 /models/coverage/online/v0004.json
+-rw-r--r--   1 root supergroup       1203 2026-12-11 17:20 /models/coverage/online/v0004.pkl
+-rw-r--r--   1 root supergroup        258 2026-12-11 17:25 /models/coverage/online/v0005.json
+-rw-r--r--   1 root supergroup       1203 2026-12-11 17:25 /models/coverage/online/v0005.pkl
+-rw-r--r--   1 root supergroup        258 2026-12-11 17:29 /models/coverage/online/v0006.json
+-rw-r--r--   1 root supergroup       1203 2026-12-11 17:29 /models/coverage/online/v0006.pkl
+-rw-r--r--   1 root supergroup        258 2026-12-11 17:34 /models/coverage/online/v0007.json
+-rw-r--r--   1 root supergroup       1203 2026-12-11 17:34 /models/coverage/online/v0007.pkl
+-rw-r--r--   1 root supergroup        258 2026-12-11 17:38 /models/coverage/online/v0008.json
+-rw-r--r--   1 root supergroup       1203 2026-12-11 17:38 /models/coverage/online/v0008.pkl
+-rw-r--r--   1 root supergroup        258 2026-12-11 17:43 /models/coverage/online/v0009.json
+-rw-r--r--   1 root supergroup       1203 2026-12-11 17:43 /models/coverage/online/v0009.pkl
+------------------------------------------------------------------------
+== registry records (batch), as the compare job read them from HDFS
+[
+  {
+    "format": "spark_ml",
+    "path": "hdfs://namenode:9000/models/coverage/batch/v0001",
+    "valid_from": "2025-12-05T00:00:00Z",
+    "version": 1
+  },
+  {
+    "format": "spark_ml",
+    "path": "hdfs://namenode:9000/models/coverage/batch/v0002",
+    "valid_from": "2025-12-06T00:00:00Z",
+    "version": 2
+  },
+  {
+    "format": "spark_ml",
+    "path": "hdfs://namenode:9000/models/coverage/batch/v0003",
+    "valid_from": "2025-12-07T00:00:00Z",
+    "version": 3
+  },
+  {
+    "format": "spark_ml",
+    "path": "hdfs://namenode:9000/models/coverage/batch/v0004",
+    "valid_from": "2025-12-08T00:00:00Z",
+    "version": 4
+  },
+  {
+    "format": "spark_ml",
+    "path": "hdfs://namenode:9000/models/coverage/batch/v0005",
+    "valid_from": "2025-12-09T00:00:00Z",
+    "version": 5
+  },
+  {
+    "format": "spark_ml",
+    "path": "hdfs://namenode:9000/models/coverage/batch/v0006",
+    "valid_from": "2025-12-10T00:00:00Z",
+    "version": 6
+  },
+  {
+    "format": "spark_ml",
+    "path": "hdfs://namenode:9000/models/coverage/batch/v0007",
+    "valid_from": "2025-12-11T00:00:00Z",
+    "version": 7
+  },
+  {
+    "format": "spark_ml",
+    "path": "hdfs://namenode:9000/models/coverage/batch/v0008",
+    "valid_from": "2025-12-12T00:00:00Z",
+    "version": 8
+  }
+]
+------------------------------------------------------------------------
+== registry records (online), as the compare job read them from HDFS
+[
+  {
+    "format": "pickle",
+    "path": "hdfs://namenode:9000/models/coverage/online/v0001.pkl",
+    "valid_from": "2025-12-05T00:00:00Z",
+    "version": 1
+  },
+  {
+    "format": "pickle",
+    "path": "hdfs://namenode:9000/models/coverage/online/v0002.pkl",
+    "valid_from": "2025-12-06T00:00:00Z",
+    "version": 2
+  },
+  {
+    "format": "pickle",
+    "path": "hdfs://namenode:9000/models/coverage/online/v0003.pkl",
+    "valid_from": "2025-12-07T00:00:00Z",
+    "version": 3
+  },
+  {
+    "format": "pickle",
+    "path": "hdfs://namenode:9000/models/coverage/online/v0004.pkl",
+    "valid_from": "2025-12-08T00:00:00Z",
+    "version": 4
+  },
+  {
+    "format": "pickle",
+    "path": "hdfs://namenode:9000/models/coverage/online/v0005.pkl",
+    "valid_from": "2025-12-09T00:00:00Z",
+    "version": 5
+  },
+  {
+    "format": "pickle",
+    "path": "hdfs://namenode:9000/models/coverage/online/v0006.pkl",
+    "valid_from": "2025-12-10T00:00:00Z",
+    "version": 6
+  },
+  {
+    "format": "pickle",
+    "path": "hdfs://namenode:9000/models/coverage/online/v0007.pkl",
+    "valid_from": "2025-12-11T00:00:00Z",
+    "version": 7
+  },
+  {
+    "format": "pickle",
+    "path": "hdfs://namenode:9000/models/coverage/online/v0008.pkl",
+    "valid_from": "2025-12-12T00:00:00Z",
+    "version": 8
+  },
+  {
+    "format": "pickle",
+    "path": "hdfs://namenode:9000/models/coverage/online/v0009.pkl",
+    "valid_from": "2025-12-13T00:00:00Z",
+    "version": 9
+  }
+]
+------------------------------------------------------------------------
+== stream job: out/stream_summary.json
+{
+  "clock": "2025-12-13T00:00:00Z",
+  "counts": {
+    "batch_models_loaded": 8,
+    "batches": 904,
+    "labels": 167,
+    "labels_of_aftershocks_not_learnt": 70,
+    "learned": 97,
+    "missing_verdict_days": 0,
+    "post_lines": 68026,
+    "post_repeats": 19778,
+    "posts": 48248,
+    "predictions": 177,
+    "quakes": 177
+  },
+  "ended": true,
+  "latency_real_s": {
+    "max": 14.385386,
+    "median": 7.475806,
+    "p90": 10.042049
+  },
+  "online_learned_total": 8880,
+  "post_lines": {
+    "arrived": 68026,
+    "kept": 48248,
+    "kept_in_period": 48248,
+    "repeats": 19778
+  },
+  "posts_in_memory": 6974,
+  "quakes_done": 177,
+  "quakes_known": 177,
+  "stopped_by": "end line",
+  "time": 1797010990.5648444,
+  "updated": "2026-12-11T17:43:10.564829Z"
+}
+------------------------------------------------------------------------
+== checks: out/compare.txt
+Replay 2025-12-05T00:00:00Z .. 2025-12-13T00:00:00Z (speed 360.0x, 5 min per file)
+released: {"files": 2306, "labels": 167, "posts": 68026, "quakes": 177}
+features: 177 of 177 earthquakes equal in all columns (expected 177, from the stream 177, missing 0, extra 0, duplicates 0)
+differences per column: {"t0": 0, "window_complete": 0, "t0_base_per_min": 0, "t0_posts_60m": 0, "t15_posts_all": 0, "t15_posts": 0, "t15_authors": 0, "t15_lift": 0, "t15_peak_per_min": 0, "t15_peak_minute": 0, "t15_posts_place": 0, "t15_concurrent_quakes": 0, "place_terms": 0}
+posts in the stream: arrived 68026 lines, repeats 19778, kept 48248 (in the period 48248); the batch table has 48248 posts indexed in these hours (in the period 48248)
+predictions: 177 (Hive seismic.replay_predictions: 177 rows)
+delay, simulated minutes after T0+15: {"n": 177, "median": 42.187, "p90": 58.344, "max": 82.877, "min": 4.101}
+delay, real seconds: {"n": 177, "median": 7.476, "p90": 10.042, "max": 14.385, "min": 5.138}
+models on the 102 independent labelled earthquakes (the models learn only from those; 75 aftershocks left out):
+  batch model: {"n": 102, "covered_share": 0.5882, "log_loss": 0.6707, "brier": 0.2388, "accuracy": 0.5392, "auc": 0.498}
+  online model: {"n": 102, "covered_share": 0.5882, "log_loss": 0.6983, "brier": 0.2474, "accuracy": 0.4804, "auc": 0.5171}
+models on all 177 labelled earthquakes (aftershocks too):
+  batch model: {"n": 177, "covered_share": 0.6441, "log_loss": 0.5703, "brier": 0.1986, "accuracy": 0.6045, "auc": 0.6423}
+  online model: {"n": 177, "covered_share": 0.6441, "log_loss": 0.6018, "brier": 0.2048, "accuracy": 0.5932, "auc": 0.6721}
+registry: 8 batch versions, 9 online versions
+------------------------------------------------------------------------
+== every prediction used the batch version valid at its T0 + 15 (out/predictions.jsonl against the registry records)
+predictions: 177; with the valid batch version: 177; with another: 0
+predictions per batch version: v1: 17, v2: 22, v3: 30, v4: 29, v5: 28, v6: 15, v7: 14, v8: 22
+online model: learnt labels at the last prediction 8880 (8,783 after the warm start)

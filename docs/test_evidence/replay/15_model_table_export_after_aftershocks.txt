@@ -1,0 +1,40 @@
+Test cases: MOD-I-01 again after the change of the replay (its labelled_quakes() now carry the aftershock flag), REP-Q-03: the rows the replay trains on equal the model table of the evaluation, the flag included
+Command:    the export of python scripts/run_model_eval.py export (spark_eval_models.py export in the spark-tests service), written to a scratch folder so the model table of the evaluation stays as it was:
+            docker compose run --rm --no-deps -v <scratch>:/opt/app/data/processed/eval --entrypoint sh spark-tests <scratch>/export.sh
+            then the scratch table compared cell by cell with data/processed/eval/model_table (export of 11.12 17:56)
+Run at:     2026-12-11 18:46:11 (local time), 32 s in Spark
+Exit code:  0
+------------------------------------------------------------------------
+== export (Spark log lines without the INFO/WARN/Ivy noise)
+17:46:18 computing the Bluesky columns on all posts (no bot filter, no exclusion terms) ...
+17:46:45 written /opt/app/data/processed/eval/model_table
+SUMMARY {"rows": 14956, "replay_rows": 14956, "rows_differing_from_the_replay": 0, "columns_compared": 25, "aftershock_flag_compared": true, "labelled": 14565, "unlabelled": 391, "labelled_aftershocks": 5428, "labelled_without_flag": 0, "covered_share": 0.6152, "covered_share_independent": 0.5379, "per_year": {"2024": 6397, "2025": 8559}, "sum_t15_posts": 467865, "sum_all_t15_posts": 763810, "sum_t15_posts_all": 763810, "seconds": 32}
+------------------------------------------------------------------------
+== the same summary, formatted
+{
+  "aftershock_flag_compared": true,
+  "columns_compared": 25,
+  "covered_share": 0.6152,
+  "covered_share_independent": 0.5379,
+  "labelled": 14565,
+  "labelled_aftershocks": 5428,
+  "labelled_without_flag": 0,
+  "per_year": {
+    "2024": 6397,
+    "2025": 8559
+  },
+  "replay_rows": 14956,
+  "rows": 14956,
+  "rows_differing_from_the_replay": 0,
+  "seconds": 32,
+  "sum_all_t15_posts": 763810,
+  "sum_t15_posts": 467865,
+  "sum_t15_posts_all": 763810,
+  "unlabelled": 391
+}
+------------------------------------------------------------------------
+== scratch table vs the model table of the evaluation
+model table of the evaluation: 14956 rows, 32 columns; scratch export: 14956 rows, 32 columns
+same columns in the same order: True; same ids: True
+cells that differ: 0 (in 0 of 32 columns)
+labelled: 14565; labelled aftershocks: 5428; independent labelled: 9137
