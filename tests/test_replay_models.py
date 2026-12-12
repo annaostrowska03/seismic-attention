@@ -55,6 +55,40 @@ def test_prequential_uses_labels_only_after_they_arrive():
     assert learned == 2
 
 
+def test_batch_layer_learns_only_from_independent_earthquakes(monkeypatch):
+    """scripts/spark_replay_batch.py: the online warm start predicts an aftershock but neither learns its label
+    nor keeps it pending, and the batch model is trained without aftershocks (as in MS2 and the evaluation)."""
+    import spark_replay_batch as batch_layer
+
+    start = datetime(2025, 3, 1)
+    rows = contract.without(contract.synthetic_rows(300, seed=3), label=False)
+    for i, row in enumerate(rows):  # one earthquake every 2 h, from 25 days before the start
+        row["t0"] = start - timedelta(days=25) + timedelta(hours=2 * i)
+        row[batch_layer.AFTERSHOCK] = i % 4 == 0
+    aftershocks = {r["id"] for r in rows if r[batch_layer.AFTERSHOCK]}
+    before = [r for r in rows if r["t0"] + timedelta(minutes=15) < start]  # predicted before the start
+    known = [r for r in before if r["t0"] + timedelta(hours=48) <= start]
+
+    model, info, pending = batch_layer.warm_start(rows, start)
+    assert info["predicted"] == len(before)  # aftershocks too
+    assert info["learned"] == sum(1 for r in known if r["id"] not in aftershocks)
+    assert info["aftershocks_not_learnt"] == sum(1 for r in before if r["id"] in aftershocks)
+    assert set(pending) == {r["id"] for r in before if r not in known and r["id"] not in aftershocks}
+
+    seen = {}
+
+    def train(spark, train_rows, module=None):
+        seen["train"] = train_rows
+        return "spark_ml", None, {"columns": []}
+
+    monkeypatch.setattr(batch_layer, "train_batch", train)
+    monkeypatch.setattr(batch_layer, "predict_batch", lambda spark, fmt, model, columns, rs: {r["id"]: 0.5 for r in rs})
+    _, _, info = batch_layer.train_new_batch(None, rows, start)
+    assert [r["id"] for r in seen["train"]] == [r["id"] for r in known if r["id"] not in aftershocks]
+    assert info["aftershocks_left_out"] == sum(1 for r in known if r["id"] in aftershocks)
+    assert batch_layer.learnt_label(dict(rows[1], covered=None)) is None
+
+
 def test_registry_versions_and_valid_from(tmp_path):
     registry = Registry(str(tmp_path / "models"), LocalFiles())
     assert registry.latest("online") is None and registry.versions("online") == []

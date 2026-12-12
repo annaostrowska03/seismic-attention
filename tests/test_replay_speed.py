@@ -152,11 +152,17 @@ def test_speed_layer_matches_batch(spark, tmp_path):
     write_json(replay / "input" / "pending.json", {"q_old": old_x})
 
     labels = [(START + timedelta(minutes=30), {"id": "q_old", "t0": iso(QUAKES[0][1]),
-                                               "known_at": iso(START + timedelta(minutes=30)), "covered": True}),
+                                               "known_at": iso(START + timedelta(minutes=30)), "covered": True,
+                                               "aftershock": False}),
               (START + timedelta(hours=3), {"id": "q_pre", "t0": iso(QUAKES[1][1]),
-                                            "known_at": iso(START + timedelta(hours=3)), "covered": False}),
+                                            "known_at": iso(START + timedelta(hours=3)), "covered": False,
+                                            "aftershock": False}),
               (START + timedelta(hours=3), {"id": "q_unknown", "t0": iso(START),
-                                            "known_at": iso(START + timedelta(hours=3)), "covered": True})]
+                                            "known_at": iso(START + timedelta(hours=3)), "covered": True}),
+              # q_b, 5 minutes after the M6.8 q_a and 70 km from it: an aftershock, predicted but not learnt
+              (START + timedelta(hours=3, minutes=30), {"id": "q_b", "t0": iso(QUAKES[3][1]),
+                                                        "known_at": iso(START + timedelta(hours=3, minutes=30)),
+                                                        "covered": True, "aftershock": True})]
     posts = make_posts(rng)
     batches = files(posts, labels)
 
@@ -221,9 +227,11 @@ def test_speed_layer_matches_batch(spark, tmp_path):
     assert pre["batch_version"] == 1 and a["batch_version"] == 2  # chosen by valid_from at T0+15
     assert 0 < a["p_batch"] < 1 and 0 < a["p_online"] < 1
     assert pre["online_learned"] == 0 and a["online_learned"] == 1  # q_old's label came at START+30 min
-    assert layer.online_learned == 2  # q_old and q_pre; q_unknown has no inputs
+    assert layer.online_learned == 2  # q_old and q_pre; q_unknown has no inputs; q_b is an aftershock
     assert [r["valid_from"] for r in registry.versions("online")] == [iso(START)]  # no new day yet
     assert layer.counts["learned"] == 2 and layer.counts["labels_without_inputs"] == 1
+    assert layer.counts["labels_of_aftershocks_not_learnt"] == 1 and "q_b" not in layer.x_for_label
+    assert "q_b" in predictions  # an aftershock is still predicted
     assert layer.summary()["counts"]["predictions"] == 3
 
 

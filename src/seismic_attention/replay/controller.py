@@ -4,7 +4,7 @@ system would have received it (docs/replay.md, section 2). Pure Python (also the
 Input, prepared by ``spark_replay_batch.py init`` in ``<root>/input``:
     posts.tsv      "<indexed time>\\t<post as a raw JSON line>": when Bluesky indexed the post
     quakes.jsonl   USGS earthquakes: id, time (= T0), mag, latitude, longitude, depth_km, place
-    labels.jsonl   coverage labels: id, t0, known_at (= T0 + 48 h), covered
+    labels.jsonl   coverage labels: id, t0, known_at (= T0 + 48 h), covered, aftershock
 
 Every step (default 5 simulated minutes) writes one file to ``<root>/inbox`` for NiFi with
     - the posts indexed in (previous clock, clock]          raw JSON lines, unchanged

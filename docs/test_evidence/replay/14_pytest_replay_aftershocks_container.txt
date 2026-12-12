@@ -1,0 +1,29 @@
+Test cases: REP-F-01 ... REP-F-03 after the change: both models learn only from independent earthquakes (test_batch_layer_learns_only_from_independent_earthquakes; test_speed_layer_matches_batch: the label of an aftershock is counted, not learnt, the aftershock is still predicted), in the spark-tests container (Python 3.8)
+Command:    python scripts/run_spark_tests.py -vv -rs -k replay
+Run at:     2026-12-11 18:49:13 (local time), 52 s
+Exit code:  0
+------------------------------------------------------------------------
+============================= test session starts ==============================
+platform linux -- Python 3.8.10, pytest-8.3.5, pluggy-1.5.0 -- /usr/bin/python3
+rootdir: /opt/app
+configfile: pyproject.toml
+plugins: anyio-4.5.2, time-machine-2.15.0
+collecting ... collected 199 items / 184 deselected / 15 selected
+
+tests/test_model_contract_spark.py::test_batch_model_module_is_what_the_replay_uses PASSED [  6%]
+tests/test_replay_controller.py::test_parse_time_formats PASSED          [ 13%]
+tests/test_replay_controller.py::test_between_is_open_on_the_left PASSED [ 20%]
+tests/test_replay_controller.py::test_reset_refuses_other_folders PASSED [ 26%]
+tests/test_replay_controller.py::test_preload_steps_and_end PASSED       [ 33%]
+tests/test_replay_controller.py::test_advance_waits_for_simulated_time PASSED [ 40%]
+tests/test_replay_models.py::test_metrics PASSED                         [ 46%]
+tests/test_replay_models.py::test_prequential_uses_labels_only_after_they_arrive PASSED [ 53%]
+tests/test_replay_models.py::test_batch_layer_learns_only_from_independent_earthquakes PASSED [ 60%]
+tests/test_replay_models.py::test_registry_versions_and_valid_from PASSED [ 66%]
+tests/test_replay_models.py::test_lightgbm_format_trains_predicts_and_round_trips PASSED [ 73%]
+tests/test_replay_models.py::test_forbidden_columns_are_refused PASSED   [ 80%]
+tests/test_replay_models.py::test_jsonl_sink PASSED                      [ 86%]
+tests/test_replay_speed.py::test_speed_layer_matches_batch PASSED        [ 93%]
+tests/test_replay_speed.py::test_verdict_days_cover_the_baseline_of_a_late_earthquake PASSED [100%]
+
+===================== 15 passed, 184 deselected in 51.92s ======================
