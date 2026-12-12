@@ -1,0 +1,62 @@
+Test case:  BOT-E-01 (protocol: docs/bot_filter.md, section 4, fixed on 2026-12-10 before labelling)
+Command:    python scripts/eval_bot_filter.py
+Run at:     2026-12-12 12:22:12 (local time), 6 s; main at ce56fd1 (the evaluation code is unchanged since 2026-12-11)
+Exit code:  0 (expected result MET: weighted precision 0.973 >= 0.90 and weighted recall 0.821 >= 0.80)
+Labels:     data/processed/labels/bsky_label_sample.csv (not in Git; md5 eddcf673b89a8704532574e2ee165f1e):
+            the 400 posts labelled by hand by the team on 2026-12-12 in annotation.txt, imported with
+            scripts/import_label_answers.py (400 answers, all valid; 924 empty cells filled; the file before
+            the import is kept as a copy). Nobody opened bsky_label_key.csv while labelling.
+Prediction: is_bot of data/processed/bsky/authors, the local copy of the author table of the whole period
+            (until = null; 223,461 authors, 753 bots, the same numbers as on HDFS), rules v1, 2026-12-10
+Paths:      <repo> = the repository root
+------------------------------------------------------------------------
+Bot filter evaluation (BOT-E-01, docs/bot_filter.md section 4)
+labels: <repo>\data\processed\labels\bsky_label_sample.csv
+sampled posts: 400, labelled: 400, human: 186, org: 25, bot: 181, unsure: 8
+positive class: bot or org; unsure left out; posts used: 392
+authors missing in the author table: 0
+
+weighted (cell weights), 95% bootstrap interval (2000 resamples within cells, seed 20261211):
+  precision  0.973  [0.938, 0.997]
+  recall     0.821  [0.769, 0.871]
+  f1         0.891  [0.855, 0.922]
+  unweighted counts: tp 144, fp 8, fn 62, tn 178
+
+expected: weighted precision >= 0.90 and weighted recall >= 0.80 -> MET
+
+check, unsure counted as positive:
+  precision  0.973  [0.935, 0.997]
+  recall     0.812  [0.761, 0.860]
+  f1         0.886  [0.847, 0.916]
+check, unsure counted as negative:
+  precision  0.955  [0.907, 0.990]
+  recall     0.821  [0.767, 0.870]
+  f1         0.883  [0.843, 0.916]
+
+reported only (no decision):
+  recall bot 0.870  [0.822, 0.906]
+  recall org 0.118  [0.060, 0.211]
+
+per cell (unweighted; tp/fp/fn/tn without unsure):
+  cell                         weight labelled   human    org    bot unsure flagged   tp   fp   fn   tn
+  10-99 | quake_tsunami         718.9    50/50      34      4     11      1       3    2    1   13   33
+  10-99 | rest                 3423.3    50/50      35      5     10      0       4    3    1   12   34
+  100-999 | quake_tsunami       398.8    50/50      12      6     32      0      33   29    4    9    8
+  100-999 | rest               2227.2    50/50      10      6     29      5      17   15    1   20    9
+  1000+ | quake_tsunami        2694.1    50/50       0      1     49      0      50   50    0    0    0
+  1000+ | rest                10264.2    50/50       2      0     47      1      47   45    1    2    1
+  <10 | quake_tsunami          1927.0    50/50      46      1      2      1       0    0    0    3   46
+  <10 | rest                   5757.1    50/50      47      2      1      0       0    0    0    3   47
+
+labels of the posts caught by each rule (unweighted):
+  rule          human    org    bot unsure
+  volume            1      0     92      1
+  template          7      5    131      1
+  empty_feed        0      0      6      0
+  not flagged     178     20     42      6
+
+posts without text (has_text = false): 10
+  labels:          human 0, org 0, bot 8, unsure 2
+  labels, flagged: human 0, org 0, bot 6, unsure 1
+
+written: <repo>\data\processed\eval\bot_filter_eval.json, <repo>\data\processed\eval\bot_filter_eval.txt

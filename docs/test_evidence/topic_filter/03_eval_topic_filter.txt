@@ -1,0 +1,60 @@
+Test case:  TOP-E-01 (protocol: docs/topic_filter.md, section 2, fixed on 2026-12-10 before labelling;
+            the clarifications of 2026-12-11 were written with the script, before any label existed)
+Command:    python scripts/eval_topic_filter.py
+Run at:     2026-12-12 12:22:29 (local time), 3 s; main at ce56fd1 (the script is unchanged since commit
+            5983b0c of 2026-12-12 00:46, the prototype sentences since 2026-12-11, both before the labelling)
+Exit code:  0
+Labels:     the file of BOT-E-01 (md5 eddcf673b89a8704532574e2ee165f1e), column topic: event 219, general 72,
+            other 92, unsure 17. 92 posts labelled other have a score (at least 40 needed), so no top-up
+            was drawn and no top-up files exist.
+Scores:     data/processed/topic/post_scores.parquet (scripts/embed_posts.py, 2026-12-11, TOP-I-01)
+Paths:      <repo> = the repository root
+------------------------------------------------------------------------
+Topic filter threshold (TOP-E-01, docs/topic_filter.md section 2)
+labels: <repo>\data\processed\labels\bsky_label_sample.csv
+sampled posts: 400, with a topic label: 400; event: 219, general: 72, other: 92, unsure: 17
+positive class: other; negative: event or general; unsure left out; posts without text (no score) reported separately
+posts used: 376 (half A: 189, half B: 187); labelled other with a score: 92 (protocol: at least 40)
+sampled posts missing in the scores file: 0
+
+choose on A, measure on B:
+  chosen on A: score_mean < 0.0046 (weighted F1 0.775 on 189 posts; best per score: score_max 0.697 at -0.0001, score_mean 0.775 at 0.0046)
+  measured on B (187 posts), weighted, 95% bootstrap interval (2000 resamples within cells, seed 20261211):
+    precision  0.706  [0.487, 0.916]
+    recall     0.636  [0.448, 0.803]
+    f1         0.669  [0.492, 0.812]
+    unweighted counts: tp 27, fp 4, fn 14, tn 142
+
+choose on B, measure on A:
+  chosen on B: score_mean < 0.0060 (weighted F1 0.731 on 187 posts; best per score: score_max 0.600 at 0.0060, score_mean 0.731 at 0.0060)
+  measured on A (189 posts), weighted, 95% bootstrap interval (2000 resamples within cells, seed 20261211):
+    precision  0.691  [0.509, 0.865]
+    recall     0.804  [0.639, 0.937]
+    f1         0.743  [0.593, 0.865]
+    unweighted counts: tp 43, fp 9, fn 8, tn 129
+
+threshold to use (chosen the same way on A and B together):
+  score_mean < 0.0055 (weighted F1 0.749 on 376 posts; best per score: score_max 0.614 at 0.0000, score_mean 0.749 at 0.0055)
+  expected quality = mean of the two held-out results: precision 0.698, recall 0.720, f1 0.706
+  on all labelled posts (in-sample, optimistic): precision 0.741, recall 0.758, f1 0.749
+  all posts of the period below the threshold: 173,330 of 1,325,165 posts with text (13.1%); posts without text (45,365) are never flagged
+
+reported only (no decision): the exclusion terms (unrelated_candidate) on the same 376 posts, weighted:
+    precision  1.000  [1.000, 1.000]
+    recall     0.116  [0.055, 0.196]
+    f1         0.208  [0.105, 0.328]
+
+per cell, threshold to use (unweighted; tp/fp/fn/tn without unsure and without text):
+  cell                         weight  labelled   event general   other  unsure no text flagged   tp   fp   fn   tn
+  10-99 | quake_tsunami         718.9    50/50       16       6      28       0       0      27   26    1    2   21
+  10-99 | rest                 3423.3    50/50       26      19       3       2       6       4    2    2    1   39
+  100-999 | quake_tsunami       398.8    50/50       27       9      14       0       0       9    9    0    5   36
+  100-999 | rest               2227.2    50/50       26      14       2       8       9       4    2    2    0   35
+  1000+ | quake_tsunami        2694.1    50/50       47       2       1       0       0       2    1    1    0   48
+  1000+ | rest                10264.2    50/50       44       4       2       0       0       2    2    0    0   48
+  <10 | quake_tsunami          1927.0    50/50        9       2      37       2       0      26   26    0   11   11
+  <10 | rest                   5757.1    50/50       24      16       5       5       2       8    3    5    2   35
+
+posts without text (no score): 17; labels: event 7, general 0, other 0, unsure 10
+
+written: <repo>\data\processed\eval\topic_filter_eval.json, <repo>\data\processed\eval\topic_filter_eval.txt
