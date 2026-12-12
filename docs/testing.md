@@ -112,7 +112,7 @@ In Git Bash, prefix the `docker compose exec` commands with `MSYS_NO_PATHCONV=1`
 | `tests/test_replay_speed.py` | 2 | REP-F-03 |
 | `tests/test_model_contract.py`, `tests/test_model_contract_spark.py` | 7 + 6 | REP-F-04 |
 | `tests/test_model_evaluation.py`, `tests/test_model_evaluation_spark.py` | 19 + 1 | MOD-F-01 … MOD-F-05 |
-| **Total** | **209** | last run: 209 passed, none skipped, in the service `spark-tests` (2026-12-12, with `tests/test_import_label_answers.py`); before it 199 passed, none skipped (2026-12-11, [test_evidence/pytest_all_ms3.txt](test_evidence/pytest_all_ms3.txt)); MS2: 82 ([pytest_all.txt](test_evidence/pytest_all.txt)) |
+| **Total** | **209** | last run: 209 passed, none skipped, in the service `spark-tests` (2026-12-12, `main` at `ce56fd1`, [test_evidence/pytest_all_ms3_209.txt](test_evidence/pytest_all_ms3_209.txt)) and in both jobs of GitHub Actions run #57; before it 199 passed, none skipped (2026-12-11, [test_evidence/pytest_all_ms3.txt](test_evidence/pytest_all_ms3.txt)); MS2: 82 ([pytest_all.txt](test_evidence/pytest_all.txt)) |
 
 | ID | Objective | Tests |
 |---|---|---|
@@ -146,8 +146,8 @@ caught by a test).
 | ID | Objective | Result | Evidence |
 |---|---|---|---|
 | ENV-I-01 | Docker stack healthy | 6/6 services OK | `bluesky/01_smoke_test.txt` |
-| CI-01 | All automated tests pass in the Spark container | 82 passed (25.11, MS2); 169 passed, none skipped, in the service `spark-tests` (11.12, after PR #17); 199 passed, none skipped (11.12, the code of all MS3 branches) | `pytest_all.txt`, `replay/07_pytest_all_spark_tests_container.txt`, `pytest_all_ms3.txt` |
-| CI-02 | All tests pass in GitHub Actions on Python 3.11 and 3.8, none skipped | passed: all 40 runs up to the merge of PR #17 green (every pull request and every push to `main`); MS2: run #28 on `main` (merge of PR #11); MS3: run #40 on `main` (merge of PR #17), both jobs `pytest` and `pytest-python38`; the steps of the job `pytest-python38` run locally in its image: 169 passed, none skipped (11.12, after PR #17); 199 passed, none skipped (11.12, the code of all MS3 branches) | `bluesky/ci_run.png`, `replay/08_ci_python38_steps.txt`, `ci_python38_steps_ms3.txt` |
+| CI-01 | All automated tests pass in the Spark container | 82 passed (25.11, MS2); 169 passed, none skipped, in the service `spark-tests` (11.12, after PR #17); 199 passed, none skipped (11.12, the code of all MS3 branches); 209 passed, none skipped (12.12, `main` at `ce56fd1`, after PR #26) | `pytest_all.txt`, `replay/07_pytest_all_spark_tests_container.txt`, `pytest_all_ms3.txt`, `pytest_all_ms3_209.txt` |
+| CI-02 | All tests pass in GitHub Actions on Python 3.11 and 3.8, none skipped | passed: all 57 runs up to the merge of PR #26 green (every pull request and every push to `main`); MS2: run #28 on `main` (merge of PR #11); MS3: run #40 on `main` (merge of PR #17); latest: run #57 on `main` (merge of PR #26, `ce56fd1`), both jobs `pytest` and `pytest-python38` green with the 209 tests (a skipped test fails the job); run #54 (merge of PR #24): 199 passed in both jobs (junit reports); the steps of the job `pytest-python38` run locally in its image: 169 passed, none skipped (11.12, after PR #17); 199 passed, none skipped (11.12, the code of all MS3 branches) | `bluesky/ci_run.png`, `replay/08_ci_python38_steps.txt`, `ci_python38_steps_ms3.txt` |
 | USGS-I-01 … USGS-I-04 | live flow: HDFS vs Kafka, new event, restart, import | passed (16.–22.11) | [usgs.md](usgs.md), section 11 |
 | USGS-Q-01, USGS-Q-02 | `usgs_raw` valid; `verify` detects an error | passed (21.11) | [usgs.md](usgs.md), section 11 |
 | HIST-I-01 | USGS history download | 35 monthly files | – |
@@ -166,10 +166,10 @@ caught by a test).
 | STR-Q-01 | Stream counts equal batch counts | 0 of 539 714 minutes differ | `team/05_stream_vs_batch.txt` |
 | TST-I-01, TST-I-02 | Tests in their own service; tests next to a running replay | passed (11.12): 152 passed, 1 skipped (numpy not yet in the image); DAG 7 of 7 tasks next to 3 test runs | `tests_service/` |
 | BOT-I-01, BOT-Q-01 | Author table from all posts in HDFS; every post of the period once | passed (10.12): 223,461 authors in 76 s; 1,370,530 = 1,370,530 posts | `bot_filter/` |
-| BOT-E-01 | Bot filter on the hand-labelled sample | not run yet: waits for the labels | [bot_filter.md](bot_filter.md), sections 4 and 8 |
+| BOT-E-01 | Bot filter on the sample labelled by hand by the team | passed (12.12): weighted precision 0.973 [0.938, 0.997] (expected ≥ 0.90), recall 0.821 [0.769, 0.871] (expected ≥ 0.80), F1 0.891 | `bot_filter/03_eval_bot_filter.txt`; [bot_filter.md](bot_filter.md), section 4 |
 | BSF-I-01, BSF-Q-01, BSF-Q-03 | Feature table from all data; one row per earthquake; plausible values | passed (11.12): 14,956 rows in 125 s, 0 / 0 missing; the M7.6 Aomori earthquake first | `bluesky_features/` |
 | TOP-I-01, TOP-I-02 | Topic scores for all posts; the threshold script on made-up labels | passed: 1,370,530 score rows; the dry run refuses incomplete labels and finds a planted threshold | `topic_filter/` |
-| TOP-E-01 | Topic threshold chosen on one half of the sample, checked on the other | not run yet: waits for the labels | [topic_filter.md](topic_filter.md), sections 2 and 3 |
+| TOP-E-01 | Topic threshold chosen on one half of the sample, checked on the other | passed (12.12, reported; no minimum fixed): chosen on A, measured on B: F1 0.669 [0.492, 0.812]; the other way round: 0.743 [0.593, 0.865]; threshold to use `score_mean` < 0.00545 (expected F1 0.706) | `topic_filter/03_eval_topic_filter.txt`; [topic_filter.md](topic_filter.md), section 4 |
 | REP-I-01 … REP-I-03 | One day and the week in Airflow; the model handoff through HDFS | passed (11.12): day 7 of 7 tasks, 6.0 min; week 21 of 21 tasks, 37 min (both models learning only from independent earthquakes); 8 batch and 9 online versions, every prediction with the batch version valid at its T0 + 15 | `replay/` (latest: `13_replay_week_dag_aftershocks.txt`) |
 | REP-Q-01 … REP-Q-04 | Stream = batch; event and emission time; no label before it is known; one copy of every post | passed (11.12, week): 177 of 177 equal; delay 7.5 s median; v1 from 8,783 labels known at the start; 68,026 lines → 48,248 posts = the batch table | `replay/13_replay_week_dag_aftershocks.txt` |
 | MOD-I-01, MOD-I-02 | The model table equals the replay's training data; the whole evaluation in one command | passed (11.12): 14,956 rows, 0 differences (25 columns with the aftershock flag); 22 series on the 4,504 independent earthquakes of 2025, 137 s | `models/`, `replay/15_model_table_export_after_aftershocks.txt` |
@@ -181,8 +181,6 @@ Paths in the last column are relative to [test_evidence/](test_evidence/README.m
 
 - The `broken` status of the live GDELT flow (hard to produce on purpose).
 - The live USGS and GDELT flows are checked on the days they ran (from 16.11.2026), not on the whole period.
-- BOT-E-01 and TOP-E-01: the scripts are ready and checked on made-up labels; they run when the hand
-  labels of the sample are done.
 - The models are placeholders. The real batch model (Anna) and the online model with burst
   detection (Norbert) replace their bodies; the contract tests (REP-F-04), the replay and the
   evaluation (MOD-*) then run on them unchanged.
