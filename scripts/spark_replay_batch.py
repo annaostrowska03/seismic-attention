@@ -17,6 +17,10 @@ init:
     48 h late (warm start), saved to hdfs:///models/coverage/online, and the inputs of the earthquakes whose
     labels arrive only during the replay (pending.json)
 day: the author table until=<day> and a new batch model version trained on the labels known at <day> 00:00.
+Both models learn only from independent earthquakes, as in MS2: an aftershock (coverage_labels: a stronger or
+equal earthquake within 250 km in the 48 h before) looks covered because the articles about the main shock
+name the same place. Aftershocks are still predicted; their labels go out with the flag (labels.jsonl), which
+depends only on earlier earthquakes, so it is known with the label at T0 + 48 h.
 Both print one "SUMMARY {...}" line and write it to data/processed/replay/out/.
 The models run on the driver (this container) or, for Spark ML, in the JVM of the executors: no Python model
 code goes to the Spark workers, which have no numpy.
@@ -59,6 +63,7 @@ STREAM_FEATURES = f"{HDFS}/replay/stream_features"
 CHECKPOINT = f"{HDFS}/checkpoints/replay_stream"
 MODELS = f"{HDFS}/models/coverage"  # model registry: batch/ and online/ (replay/registry.py)
 REPLAY = ROOT / "data" / "processed" / "replay"
+AFTERSHOCK = "aftershock"  # column of coverage_labels (labels.py); the models do not learn from aftershocks
 LABEL_DELAY = timedelta(hours=48)
 WINDOW = timedelta(minutes=15)
 PRELOAD = timedelta(hours=26)
@@ -101,10 +106,11 @@ def author_tables(spark, days, rebuild=False):
 
 def labelled_quakes(spark):
     """Every earthquake of the feature table as the models get it (contract.model_row: USGS and Bluesky
-    columns known at T0+15), with ``t0`` and ``covered`` (1.0 / 0.0, None = unknown): dicts by T0."""
+    columns known at T0+15), with ``t0``, ``covered`` (1.0 / 0.0, None = unknown) and ``aftershock`` (the
+    flag of coverage_labels): dicts by T0."""
     quakes = period_quakes(spark.read.parquet(USGS)).select("id", "time", "mag", "latitude", "longitude",
                                                            "depth_km", "place")
-    labels = spark.read.parquet(LABELS).select("id", "covered")
+    labels = spark.read.parquet(LABELS).select("id", "covered", AFTERSHOCK)
     rows = (spark.read.parquet(FEATURES).select("id", "t0", *contract.BLUESKY_COLUMNS)
             .join(quakes, "id").join(labels, "id", "left").orderBy("t0", "id").collect())
     out = []
@@ -113,35 +119,49 @@ def labelled_quakes(spark):
         row = contract.model_row(data, data)
         row["t0"] = data["t0"]
         row[contract.LABEL] = None if data["covered"] is None else float(data["covered"])
+        row[AFTERSHOCK] = data[AFTERSHOCK]
         out.append(row)
     return out
 
 
+def learnt_label(row):
+    """The label a model learns from: None without a label and for an aftershock (predicted, never learnt)."""
+    if row[contract.LABEL] is None or row[AFTERSHOCK]:
+        return None
+    return int(row[contract.LABEL])
+
+
 def train_new_batch(spark, rows, known_by):
-    """batch_model.py trained on all labels known at ``known_by`` (T0 + 48 h <= known_by)."""
-    train = [r for r in rows if r[contract.LABEL] is not None and r["t0"] + LABEL_DELAY <= known_by]
+    """batch_model.py trained on the labels of the independent earthquakes known at ``known_by``
+    (T0 + 48 h <= known_by)."""
+    known = [r for r in rows if r[contract.LABEL] is not None and r["t0"] + LABEL_DELAY <= known_by]
+    train = [r for r in known if learnt_label(r) is not None]
     started = time.time()
     fmt, model, info = train_batch(spark, train)
     ps = predict_batch(spark, fmt, model, info["columns"], train)
     info.update({"labels_known_by": iso(known_by), "last_t0": iso(max(r["t0"] for r in train)),
+                 "aftershocks_left_out": len(known) - len(train),
                  "train_scores": scores([ps[r["id"]] for r in train], [int(r[contract.LABEL]) for r in train]),
                  "seconds": round(time.time() - started, 1)})
     return fmt, model, info
 
 
 def warm_start(rows, start):
-    """online_model.py after test-then-train over the history before ``start`` (labels 48 h late)."""
+    """online_model.py after test-then-train over the history before ``start`` (labels 48 h late, only those
+    of independent earthquakes: an aftershock is predicted, its label is not learnt and not pending)."""
     inputs = {r["id"]: online_model.features(r) for r in rows}
-    quakes = [(r["id"], r["t0"] + WINDOW, inputs[r["id"]],
-               None if r[contract.LABEL] is None else int(r[contract.LABEL]), r["t0"] + LABEL_DELAY) for r in rows]
+    quakes = [(r["id"], r["t0"] + WINDOW, inputs[r["id"]], learnt_label(r), r["t0"] + LABEL_DELAY) for r in rows]
     model = online_model.create_model()
     started = time.time()
     predictions, pending, learned = prequential(quakes, model, until=start)
     labelled = [(p, y) for _, p, y in predictions if y is not None]
     t0 = {r["id"]: r["t0"] for r in rows}
+    left_out = {r["id"] for r in rows if r[contract.LABEL] is not None and r[AFTERSHOCK]}
     recent = [(p, y) for qid, p, y in predictions if y is not None and t0[qid] >= start - timedelta(days=90)]
     info = {"model": type(model).__name__, "test_then_train_until": iso(start), "predicted": len(predictions),
-            "learned": learned, "pending_labels": len(pending), "seconds": round(time.time() - started, 1),
+            "learned": learned, "pending_labels": len(pending),
+            "aftershocks_not_learnt": sum(1 for qid, _, _ in predictions if qid in left_out),
+            "seconds": round(time.time() - started, 1),
             "prequential_all": scores([p for p, _ in labelled], [y for _, y in labelled]),
             "prequential_last_90_days": scores([p for p, _ in recent], [y for _, y in recent])}
     return model, info, {qid: inputs[qid] for qid in pending}
@@ -175,13 +195,14 @@ def export_input(spark, start, end, rows, folder):
         for r in quakes:
             f.write(json.dumps(r.asDict(), ensure_ascii=False) + "\n")
 
+    # every label, also of aftershocks (the checks score both); the flag tells the speed layer not to learn it
     labels = [r for r in rows if r["covered"] is not None and start < r["t0"] + LABEL_DELAY <= end]
     with open(folder / "labels.jsonl", "w", encoding="utf-8", newline="\n") as f:
         for r in labels:
             f.write(json.dumps({"id": r["id"], "t0": iso(r["t0"]), "known_at": iso(r["t0"] + LABEL_DELAY),
-                                "covered": bool(r["covered"])}) + "\n")
+                                "covered": bool(r["covered"]), AFTERSHOCK: bool(r[AFTERSHOCK])}) + "\n")
     return {"post_lines": len(posts), "posts": len({r["uri"] for r in posts}), "quakes": len(quakes),
-            "labels": len(labels)}
+            "labels": len(labels), "labels_of_aftershocks": sum(1 for r in labels if r[AFTERSHOCK])}
 
 
 def report(name, summary):

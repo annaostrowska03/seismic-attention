@@ -101,13 +101,21 @@ def compare_posts(spark, low, high, counts):
 
 
 def model_scores(spark, predictions):
-    labels = spark.read.parquet(LABELS).select("id", "covered").where(F.col("covered").isNotNull())
-    rows = predictions.join(labels, "id").select("id", "p_batch", "p_online", "covered").collect()
-    ys = [int(r["covered"]) for r in rows]
-    return {"labelled": len(rows),
-            "batch": scores([r["p_batch"] for r in rows if r["p_batch"] is not None],
-                            [y for r, y in zip(rows, ys) if r["p_batch"] is not None]),
-            "online": scores([r["p_online"] for r in rows], ys)}
+    """Both models against the labels: on the independent earthquakes (the models learn only from those, as
+    the evaluation scores them: docs/model_evaluation.md) and, next to it, on all labelled earthquakes."""
+    labels = (spark.read.parquet(LABELS).select("id", "covered", "aftershock")
+              .where(F.col("covered").isNotNull()))
+    rows = predictions.join(labels, "id").select("id", "p_batch", "p_online", "covered", "aftershock").collect()
+
+    def scored(subset):
+        ys = [int(r["covered"]) for r in subset]
+        return {"labelled": len(subset),
+                "batch": scores([r["p_batch"] for r in subset if r["p_batch"] is not None],
+                                [y for r, y in zip(subset, ys) if r["p_batch"] is not None]),
+                "online": scores([r["p_online"] for r in subset], ys)}
+
+    independent = scored([r for r in rows if not r["aftershock"]])
+    return dict(independent, aftershocks=sum(1 for r in rows if r["aftershock"]), all_labelled=scored(rows))
 
 
 def main():
@@ -163,8 +171,13 @@ def main():
         f"predictions: {result['predictions']} (Hive {TABLE}: {result['hive_table']['rows']} rows)",
         f"delay, simulated minutes after T0+15: {json.dumps(result['latency_sim_min'])}",
         f"delay, real seconds: {json.dumps(result['latency_real_s'])}",
-        f"batch model: {json.dumps(result['models']['batch'])}",
-        f"online model: {json.dumps(result['models']['online'])}",
+        f"models on the {result['models']['labelled']} independent labelled earthquakes (the models learn only "
+        f"from those; {result['models']['aftershocks']} aftershocks left out):",
+        f"  batch model: {json.dumps(result['models']['batch'])}",
+        f"  online model: {json.dumps(result['models']['online'])}",
+        f"models on all {result['models']['all_labelled']['labelled']} labelled earthquakes (aftershocks too):",
+        f"  batch model: {json.dumps(result['models']['all_labelled']['batch'])}",
+        f"  online model: {json.dumps(result['models']['all_labelled']['online'])}",
         f"registry: {result['batch_versions']} batch versions, {result['online_versions']} online versions",
     ]
     (REPLAY / "out" / "compare.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")

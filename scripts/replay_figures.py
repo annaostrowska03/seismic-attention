@@ -104,8 +104,8 @@ def prediction_delay(rows, state, out, quakes_path):
              f"Spark Structured Streaming, one dot per earthquake (n = {len(rows)})",
              ha="left", va="top", fontsize=8.5, color=INK_2)
     fig.text(0.01, 0.02, "Delay: real time from the controller's clock line that closed the window to the written "
-             "prediction. The first predictions\nafter the start are slower (Spark warms up). "
-             f"At 1 simulated hour = {sim_hour:.0f} s the median is {median_sim:.0f} minutes on the simulated clock;\n"
+             "prediction.\n"
+             f"At 1 simulated hour = {sim_hour:.0f} s the median is {median_sim:.0f} minutes on the simulated clock; "
              "a live system would add only the real seconds.",
              ha="left", va="bottom", fontsize=7.5, color=INK_2)
     out.mkdir(parents=True, exist_ok=True)

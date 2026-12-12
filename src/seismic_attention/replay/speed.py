@@ -15,6 +15,8 @@ micro-batch of lines from the Kafka topic "replay" (line types: see controller.p
    and the online model (River, model/online_model.py). Both get the row of model/contract.py.
 5. Labels that have arrived (T0 + 48 h) are learnt by the online model: test-then-train. Predictions and
    labels are handled in time order. Once a simulated day the online model is saved to the registry.
+   The label of an aftershock (flag ``aftershock`` of coverage_labels) is not learnt, as in the batch layer:
+   it looks covered because the articles about the main shock name the same place.
 """
 import time
 from bisect import bisect_left
@@ -47,6 +49,7 @@ QUAKE_TYPE = T.StructType([
 LABEL_TYPE = T.StructType([
     T.StructField("id", T.StringType()), T.StructField("t0", T.StringType()),
     T.StructField("known_at", T.StringType()), T.StructField("covered", T.BooleanType()),
+    T.StructField("aftershock", T.BooleanType()),
 ])
 REPLAY_TYPE = T.StructType([
     T.StructField("seq", T.LongType()), T.StructField("clock", T.StringType()),
@@ -319,6 +322,9 @@ class SpeedLayer:
 
     def _learn(self, label: Dict) -> None:
         x = self.x_for_label.pop(label["id"], None)
+        if label.get("aftershock"):  # predicted, never learnt (spark_replay_batch.py: neither by the batch model)
+            self.counts["labels_of_aftershocks_not_learnt"] += 1
+            return
         if x is None or label["covered"] is None:
             self.counts["labels_without_inputs"] += 1
             return
