@@ -1,0 +1,21 @@
+Test case: MOD-I-01 - the model table from HDFS equals the rows the replay trains on; it has the aftershock flag
+Command:   python scripts/run_model_eval.py export      (stack running: HDFS; one-off spark-tests container)
+Run:       2026-12-11 17:55:41 - 17:56:35 local time (Spark 44 s), exit code 0
+Expected:  one row per earthquake of the feature table; the key, T0, label and every input column equal to
+           labelled_quakes() of scripts/spark_replay_batch.py (and the aftershock flag once the replay returns it);
+           every labelled earthquake has the flag of coverage_labels; the Bluesky columns counted again on all
+           posts (all_<column>) give the existing column t15_posts_all
+Actual:    14,956 rows, 14,956 rows of the replay, 0 rows differ in 24 columns
+           (aftershock flag compared: false: this replay code does not return it yet, branch replay-aftershocks);
+           14,565 labelled, 391 without a label; 5,428 labelled aftershocks, 0 labelled without a flag;
+           covered share 0.6152 (independent earthquakes: 0.5379);
+           2024: 6,397, 2025: 8,559 earthquakes;
+           sum of all_t15_posts = sum of t15_posts_all = 763,810 (posts of people, t15_posts: 467,865)
+Result:    PASS
+Note:      Docker build lines and Spark progress bars removed. Times inside the log are UTC (container).
+----------------------------------------------------------------------------------------------------------
+start 2026-12-11T17:55:41
+16:55:54 computing the Bluesky columns on all posts (no bot filter, no exclusion terms) ...
+16:56:32 written /opt/app/data/processed/eval/model_table
+SUMMARY {"rows": 14956, "replay_rows": 14956, "rows_differing_from_the_replay": 0, "columns_compared": 24, "aftershock_flag_compared": false, "labelled": 14565, "unlabelled": 391, "labelled_aftershocks": 5428, "labelled_without_flag": 0, "covered_share": 0.6152, "covered_share_independent": 0.5379, "per_year": {"2024": 6397, "2025": 8559}, "sum_t15_posts": 467865, "sum_all_t15_posts": 763810, "sum_t15_posts_all": 763810, "seconds": 44}
+exit code 0, end 2026-12-11T17:56:35
