@@ -52,8 +52,8 @@ only what was known at the simulated time. Authors who are not in the table coun
 Fixed on 2026-12-10, before labelling.
 
 - **Data:** the 400 posts from `scripts/make_label_sample.py`, in 8 cells (author activity ×
-  keyword group) of 50 posts each, seed 20261210. The `author` label (human / org / bot / unsure)
-  is given by hand, without seeing the filter's verdict.
+  keyword group) of 50 posts each, seed 20261210. The team gives the `author` label (human / org /
+  bot / unsure) by hand, without seeing the filter's verdict.
 - **Positive class:** `author` = bot or org, because neither of them is the reaction of people.
   Negative class: human. Posts labelled `unsure` are left out of precision and recall. Their
   number is reported, and the metrics are also given with all of them counted as positive and all
@@ -80,6 +80,37 @@ Fixed on 2026-12-10, before labelling.
 - **Halves A/B** of the sample are kept for the threshold of the semantic (embedding) filter. The
   threshold is chosen on one half and checked on the other, and then the other way round.
 
+### Results (BOT-E-01, 2026-12-12)
+
+The team labelled the 400 posts on 2026-12-12 in a text file (`annotation.txt`), imported into the
+sample with `scripts/import_label_answers.py`. Posts neither in English nor in Polish were shown with a
+Polish translation made by an AI assistant that saw neither the key file nor the filter's verdicts. A
+second AI chat helped to tidy the file and commented on it, but wrote and changed no answer. Nobody
+opened `bsky_label_key.csv` while labelling. Labels: human 186, org 25, bot 181, unsure 8. The protocol
+and the rules were not changed after the labels were seen. Log:
+[test_evidence/bot_filter/03_eval_bot_filter.txt](test_evidence/bot_filter/03_eval_bot_filter.txt).
+
+| Weighted, bot or org = positive (392 posts, unsure left out) | Value [95% interval] |
+|---|---|
+| precision | 0.973 [0.938, 0.997] |
+| recall | 0.821 [0.769, 0.871] |
+| F1 | 0.891 [0.855, 0.922] |
+
+- **The expected result is met:** precision ≥ 0.90 and recall ≥ 0.80. The recall interval reaches
+  below 0.80, so the estimate meets the threshold but does not exclude a lower value.
+- **Unsure (8 posts):** counted as positive, recall 0.812; counted as negative, precision 0.955. The
+  result holds both ways.
+- **Unweighted:** tp 144, fp 8, fn 62, tn 178 (recall 0.70). The sample over-represents small
+  accounts; the rules catch 95 of the 97 bot or org posts of accounts with 1,000+ posts and none of
+  the 6 of accounts with fewer than 10 posts, and the large accounts carry most posts.
+- **Reported only:** recall for bots 0.870 [0.822, 0.906], for organisations 0.118 [0.060, 0.211]
+  (5 of 25 org posts caught). An organisation that writes every post itself, without a template and
+  with fewer than 5 posts a day, looks like a person to the rules. 54 of the 62 missed posts come from
+  accounts with 10 to 999 posts.
+- **Caught by each rule (unweighted):** `volume` 92 bot, 1 human, 1 unsure; `template` 131 bot, 5 org,
+  7 human, 1 unsure; `empty_feed` 6 bot. 8 posts of people are flagged (7 by `template`).
+- **Posts without text:** 10 (bot 8, unsure 2); 6 of the bots and 1 unsure flagged.
+
 ## 5. Known limitations
 
 - **News feeds with a new headline in every post** and fewer than 5 posts per active day are not
@@ -93,7 +124,8 @@ Fixed on 2026-12-10, before labelling.
   the week raises the share of removed posts in that week from 35.4% to 36.6%; the whole period
   gives 37.0%.
 - **`template` can mark a person** who starts every post with the same block of hashtags.
-- **Organisations are not separated from bots:** both are removed.
+- **Organisations are not separated from bots:** both count as positives, but the rules catch an
+  organisation only when it posts like a bot (BOT-E-01: 5 of 25 org posts, weighted recall 0.118).
 
 ## 6. How to run
 
@@ -153,4 +185,4 @@ E = evaluation on hand-labelled data. Logs: [test_evidence/bot_filter/](test_evi
 | BOT-F-09 | Labels typed in a text file reach the label file, and nothing else changes | `tests/test_import_label_answers.py` | codes such as `h,e` become the label words (human, event, ...) in author, topic and note; every other byte of the CSV stays the same and a copy is saved first; a missing or wrong answer, swapped codes (`e,h`), a repeated, missing or unknown post number or a wrong order: listed with the post number, nothing written; `--check` writes nothing | passed |
 | BOT-I-01 | The Spark job builds the table from all posts in HDFS | run the job (section 6) | finishes; table and summary written | finished in 76 s; 223,461 authors |
 | BOT-Q-01 | The table covers every post of the period once | `posts` in the summary vs `in_period` in `bsky_summary.json` | equal | 1,370,530 = 1,370,530 |
-| BOT-E-01 | The filter on the labelled sample | protocol in section 4; `python scripts/eval_bot_filter.py` | weighted precision ≥ 0.90 and weighted recall ≥ 0.80 | not run yet (labels on 2026-12-11) |
+| BOT-E-01 | The filter on the labelled sample | protocol in section 4; `python scripts/eval_bot_filter.py` | weighted precision ≥ 0.90 and weighted recall ≥ 0.80 | passed (2026-12-12): precision 0.973 [0.938, 0.997], recall 0.821 [0.769, 0.871]; section 4, Results |
