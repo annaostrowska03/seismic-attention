@@ -86,7 +86,7 @@ In Git Bash, prefix the `docker compose exec` commands with `MSYS_NO_PATHCONV=1`
 | MOD | evaluation of the coverage models on 2024–2025 ([model_evaluation.md](model_evaluation.md), [test_evidence/models/](test_evidence/models/README.md)) | Michał |
 | TST | the test container as its own service ([test_evidence/tests_service/](test_evidence/tests_service/README.md)) | Michał |
 
-## 4. Automated functional tests (199)
+## 4. Automated functional tests (209)
 
 | Test file | Tests | IDs |
 |---|---:|---|
@@ -100,6 +100,7 @@ In Git Bash, prefix the `docker compose exec` commands with `MSYS_NO_PATHCONV=1`
 | `tests/test_bsky_streaming.py` | 1 | STR-F-01 |
 | `tests/test_bot_filter.py` | 11 | BOT-F-01 … BOT-F-07 |
 | `tests/test_evaluation.py` | 10 | BOT-F-08 |
+| `tests/test_import_label_answers.py` | 10 | BOT-F-09 |
 | `tests/test_bot_history.py` | 2 | BSF-F-01 |
 | `tests/test_bsky_places.py` | 5 | BSF-F-02 |
 | `tests/test_bsky_features.py` | 5 | BSF-F-03 … BSF-F-05 |
@@ -111,7 +112,7 @@ In Git Bash, prefix the `docker compose exec` commands with `MSYS_NO_PATHCONV=1`
 | `tests/test_replay_speed.py` | 2 | REP-F-03 |
 | `tests/test_model_contract.py`, `tests/test_model_contract_spark.py` | 7 + 6 | REP-F-04 |
 | `tests/test_model_evaluation.py`, `tests/test_model_evaluation_spark.py` | 19 + 1 | MOD-F-01 … MOD-F-05 |
-| **Total** | **199** | last run: 199 passed, none skipped, in the service `spark-tests` (2026-12-11, [test_evidence/pytest_all_ms3.txt](test_evidence/pytest_all_ms3.txt)); MS2: 82 ([pytest_all.txt](test_evidence/pytest_all.txt)) |
+| **Total** | **209** | last run: 209 passed, none skipped, in the service `spark-tests` (2026-12-12, with `tests/test_import_label_answers.py`); before it 199 passed, none skipped (2026-12-11, [test_evidence/pytest_all_ms3.txt](test_evidence/pytest_all_ms3.txt)); MS2: 82 ([pytest_all.txt](test_evidence/pytest_all.txt)) |
 
 | ID | Objective | Tests |
 |---|---|---|
@@ -131,7 +132,7 @@ In Git Bash, prefix the `docker compose exec` commands with `MSYS_NO_PATHCONV=1`
 | LAB-F-01 … LAB-F-07 | coverage label rule | see [gdelt.md](gdelt.md), section 11 |
 | BSKY-F-01 … BSKY-F-16 | Bluesky client, backfill and pre-processing | see [bluesky.md](bluesky.md), section 11 |
 | STR-F-01 | Deduplication survives a restart of the streaming query | `test_dedup_survives_restart` |
-| BOT-F-01 … BOT-F-08 | bot rules, author table, evaluation code | see [bot_filter.md](bot_filter.md), section 8 |
+| BOT-F-01 … BOT-F-09 | bot rules, author table, evaluation code, import of labels typed in a text file | see [bot_filter.md](bot_filter.md), section 8 |
 | BSF-F-01 … BSF-F-05, BSF-Q-02 | features per earthquake, place names, stream equal to batch | see [bluesky_features.md](bluesky_features.md), section 7 |
 | TOP-F-01, TOP-F-02 | topic scores, threshold search, top-up draw of the labelling sample | see [test_evidence/topic_filter/](test_evidence/topic_filter/README.md) |
 | REP-F-01 … REP-F-04 | replay controller, models in the replay, speed layer, model contract | see [replay.md](replay.md), section 9 |

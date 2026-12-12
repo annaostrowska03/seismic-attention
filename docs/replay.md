@@ -185,7 +185,7 @@ changes. What both get and return is fixed in [contract.py](../src/seismic_atten
 | File | [model/batch_model.py](../src/seismic_attention/model/batch_model.py) | [model/online_model.py](../src/seismic_attention/model/online_model.py) |
 | To write | `INPUT_COLUMNS` (a subset of the contract) and `train(train_df)` | `features(row)` and `create_model()` |
 | Format | Spark ML `PipelineModel` whose `transform()` adds `probability` (recommended, e.g. `GBTClassifier`); or LightGBM: `FORMAT = "lightgbm"` and `train_lightgbm(features, covered)` returning a `lightgbm.Booster` | a River classifier or pipeline (`predict_proba_one`, `learn_one`), picklable |
-| Trained | by the batch layer at every simulated midnight, from scratch, on all labels known then (about 15,000) | one label at a time, when it arrives (48 h after T0); before the replay: test-then-train over the history |
+| Trained | by the batch layer at every simulated midnight, from scratch, on the labels of independent earthquakes known then (8,783 to 8,870 in the demo week; aftershocks are left out) | one label at a time, when it arrives (48 h after T0), aftershocks skipped; before the replay: test-then-train over the history |
 | Runs on | Spark ML: in the JVM of the executors (training and prediction); LightGBM: on the driver | the driver (speed layer) |
 | Time limit (`contract.py`) | training on 15,000 earthquakes ≤ 180 s | 15,000 predictions and updates ≤ 60 s; one prediction ≤ 20 ms |
 | Saved as | `hdfs:///models/coverage/batch/v000N/` (Spark ML) or `v000N.txt` (LightGBM) | `hdfs:///models/coverage/online/v000N.pkl` |
