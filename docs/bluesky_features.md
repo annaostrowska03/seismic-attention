@@ -20,7 +20,7 @@ period): the job checks that both tables have exactly the same `id`s. Join on `i
 labels = spark.table("seismic.coverage_labels")
 bsky = spark.table("seismic.bsky_quake_features").drop("t0", "place_terms")
 model_columns = [c for c in bsky.columns if c.startswith(("t0_", "t15_"))]  # never eda_t60_*
-train = (labels.where("covered IS NOT NULL")
+train = (labels.where("covered IS NOT NULL AND NOT aftershock")
          .join(bsky, "id")
          .where("window_complete"))
 ```
@@ -29,8 +29,13 @@ train = (labels.where("covered IS NOT NULL")
 SELECT l.id, l.covered, b.t0_base_per_min, b.t15_posts, b.t15_lift, b.t15_posts_place
 FROM seismic.coverage_labels l
 JOIN seismic.bsky_quake_features b ON b.id = l.id
-WHERE l.covered IS NOT NULL AND b.window_complete;
+WHERE l.covered IS NOT NULL AND NOT l.aftershock AND b.window_complete;
 ```
+
+Train and evaluate without aftershocks (`aftershock` = a stronger or equal earthquake within 250 km in
+the 48 h before), as in MS2: articles about the main shock name the same place, so an aftershock looks
+covered, and posts about the main shock can look like a reaction to the aftershock
+([model_evaluation.md](model_evaluation.md), section 4). Predict them all the same.
 
 Use `window_complete` to drop (or flag) the earthquakes whose 24 hours before T0 start before
 2024-01-01 or whose 15 minutes end after 2025-12-31. These are 49 earthquakes, all on 2024-01-01: their
