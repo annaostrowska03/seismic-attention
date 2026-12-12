@@ -180,7 +180,7 @@ changes. What both get and return is fixed in [contract.py](../src/seismic_atten
   on Python 3.11 and on Python 3.8 with the versions above. They fail on a wrong output format, an
   `eda_t60_*` input, a training over the time limit and code that needs Python 3.9+.
 
-| | Batch model (Anna, #19) | Online model (Norbert, #20) |
+| | Batch model (Anna) | Online model (Norbert) |
 |---|---|---|
 | File | [model/batch_model.py](../src/seismic_attention/model/batch_model.py) | [model/online_model.py](../src/seismic_attention/model/online_model.py) |
 | To write | `INPUT_COLUMNS` (a subset of the contract) and `train(train_df)` | `features(row)` and `create_model()` |
@@ -232,7 +232,7 @@ live system would add after T0 + 15; `latency_sim_min` depends on the replay spe
 Where the rows go:
 - now: Parquet `hdfs:///serving/replay/predictions` (Hive external table `seismic.replay_predictions`,
   created by the checks), and `data/processed/replay/out/predictions.jsonl`;
-- later: Cassandra (#23). `serving.CassandraSink` has the same `write(rows)`. A suggested table:
+- later: Cassandra (Norbert). `serving.CassandraSink` has the same `write(rows)`. A suggested table:
   partition key = simulated day, clustering by `t_features` (newest first) and `id`, so a dashboard
   reads the latest predictions of a day from one partition.
 

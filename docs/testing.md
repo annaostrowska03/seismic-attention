@@ -182,8 +182,8 @@ Paths in the last column are relative to [test_evidence/](test_evidence/README.m
 - The live USGS and GDELT flows are checked on the days they ran (from 16.11.2026), not on the whole period.
 - BOT-E-01 and TOP-E-01: the scripts are ready and checked on made-up labels; they run when the hand
   labels of the sample are done.
-- The models are placeholders. The real batch model (issue #19) and the online model with burst
-  detection (issue #20) replace their bodies; the contract tests (REP-F-04), the replay and the
+- The models are placeholders. The real batch model (Anna) and the online model with burst
+  detection (Norbert) replace their bodies; the contract tests (REP-F-04), the replay and the
   evaluation (MOD-*) then run on them unchanged.
 - Not measured: the highest post rate the stream keeps up with (one Kafka partition), and the replay of
   the whole period (about 57 hours, estimated from the week).

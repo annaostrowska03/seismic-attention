@@ -1,5 +1,5 @@
 """Online model: will an earthquake be covered by the media? Learned one earthquake at a time with River
-(Norbert, issue #20).
+(Norbert).
 
 The replay imports this file by itself and runs it on the Spark driver (the Airflow container):
     model = create_model()                     once: the batch layer first learns the history (warm start)

@@ -1,4 +1,4 @@
-"""Batch model: will an earthquake be covered by the media? (Anna, issue #19)
+"""Batch model: will an earthquake be covered by the media? (Anna)
 
 The replay imports this file by itself. Its batch layer calls train() at every simulated midnight and saves
 the model in the registry on HDFS (hdfs:///models/coverage/batch). Its speed layer predicts every
