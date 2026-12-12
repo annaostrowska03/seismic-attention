@@ -9,7 +9,7 @@ Writes to data/processed/figures/bsky/:
     daily_posts.csv     day, human, bot, unrelated                  (posts per day, 2024-2025)
     quake_minutes.csv   id, minute, human, all                      (minutes -60 ... 359 after T0)
     aomori_names.csv    term, script, posts, human_posts_total      (human posts of the first 15 min)
-    quakes.csv          id, t0, mag, covered, window_complete, t15_posts, t15_lift
+    quakes.csv          id, t0, mag, covered, aftershock, window_complete, t15_posts, t15_lift
 """
 import csv
 import sys
@@ -95,11 +95,12 @@ def main():
     print(f"CHECK aomori: human posts {total} vs t15_posts {row['t15_posts']}; "
           f"with a feature place name {named} vs t15_posts_place {row['t15_posts_place']}")
 
-    labels = spark.read.parquet(LABELS).select("id", "mag", "covered")
+    # aftershock: a stronger or equal earthquake within 250 km in the 48 h before (seismic_attention.labels)
+    labels = spark.read.parquet(LABELS).select("id", "mag", "covered", "aftershock")
     quakes = (features.join(labels, "id").orderBy("t0")
               .select("id", F.date_format("t0", "yyyy-MM-dd HH:mm:ss").alias("t0"), "mag", "covered",
-                      "window_complete", "t15_posts", "t15_lift"))
-    columns = ["id", "t0", "mag", "covered", "window_complete", "t15_posts", "t15_lift"]
+                      "aftershock", "window_complete", "t15_posts", "t15_lift"))
+    columns = ["id", "t0", "mag", "covered", "aftershock", "window_complete", "t15_posts", "t15_lift"]
     write("quakes.csv", columns, [tuple(r[c] for c in columns) for r in quakes.collect()])
     spark.stop()
 

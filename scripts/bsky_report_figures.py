@@ -6,7 +6,7 @@
 Figures (PNG, 200 dpi):
     bsky_aomori_vs_kamchatka.png        human posts per minute after the two largest earthquakes
     bsky_daily_people_vs_bots.png       posts per day of people and of bots, 2024-2025
-    bsky_reaction_by_magnitude.png      t15_lift by magnitude, earthquakes covered by the media or not
+    bsky_reaction_by_magnitude.png      t15_lift by magnitude, independent earthquakes covered by the media or not
     bsky_aomori_place_names.png         names of the place in the first 15 minutes after Aomori
 """
 import argparse
@@ -129,14 +129,18 @@ def reaction_by_magnitude(out):
     everything = pd.read_csv(DATA / "quakes.csv")
     incomplete = int((~everything["window_complete"]).sum())
     unlabelled = everything[everything["window_complete"] & everything["covered"].isna()]
-    quakes = everything[everything["window_complete"] & everything["covered"].notna()].copy()
+    labelled = everything[everything["window_complete"] & everything["covered"].notna()]
+    # independent earthquakes only, as in the models: articles about the main shock name the same place,
+    # so an aftershock looks covered (docs/model_evaluation.md, section 4)
+    aftershocks = int(labelled["aftershock"].sum())
+    quakes = labelled[~labelled["aftershock"]].copy()
     edges = [4.5, 5.0, 5.5, 6.0, 6.5, 10.0]
     names = ["4.5–4.9", "5.0–5.4", "5.5–5.9", "6.0–6.4", "6.5+"]
     quakes["bin"] = pd.cut(quakes["mag"], edges, right=False, labels=names)
     stats = (quakes.groupby(["bin", "covered"], observed=True)["t15_lift"]
              .quantile([0.25, 0.5, 0.75]).unstack())
-    fig, ax = plt.subplots(figsize=(6.4, 3.4))
-    fig.subplots_adjust(left=0.1, right=0.98, top=0.78, bottom=0.2)
+    fig, ax = plt.subplots(figsize=(6.4, 3.6))
+    fig.subplots_adjust(left=0.1, right=0.98, top=0.79, bottom=0.24)
     ax.axhline(1, color=INK_2, lw=0.75, zorder=1)
     ax.text(0.5, 1.03, "usual level", ha="center", va="bottom", fontsize=7.5, color=INK_2)  # between two bins
     for covered, color, shift, label in ((True, SERIES_1, -0.11, "covered by the media (GDELT, 48 h)"),
@@ -157,11 +161,13 @@ def reaction_by_magnitude(out):
     ax.set_xlabel("magnitude")
     ax.set_ylabel("human posts in 15 min / usual")
     ax.legend(loc="upper left")
-    titles(fig, "At the same magnitude, covered earthquakes get more Bluesky posts",
-           "t15_lift = human posts in the first 15 min / usual level; dot = median, bar = middle half")
+    titles(fig, "Covered earthquakes get more Bluesky posts, clearly only from M6",
+           "Independent earthquakes. t15_lift = human posts in the first 15 min / usual level; "
+           "dot = median, bar = middle half")
     first, last_day = (pd.Timestamp(t).strftime("%d %b %Y") for t in (unlabelled["t0"].min(), unlabelled["t0"].max()))
-    fig.text(0.01, 0.015, f"{len(quakes):,} earthquakes. Left out: {incomplete} without a full day before "
-             f"(1 Jan 2024) and {len(unlabelled)} without a media label ({first} – {last_day}).",
+    fig.text(0.01, 0.06, f"{len(quakes):,} independent earthquakes. Left out: {aftershocks:,} aftershocks, "
+             f"{incomplete} earthquakes without a full day before (1 Jan 2024)", fontsize=7.5, color=INK_2)
+    fig.text(0.01, 0.015, f"and {len(unlabelled)} without a media label ({first} – {last_day}).",
              fontsize=7.5, color=INK_2)
     save(fig, out, "bsky_reaction_by_magnitude.png")
 
