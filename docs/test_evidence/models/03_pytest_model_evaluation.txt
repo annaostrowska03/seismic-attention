@@ -1,0 +1,115 @@
+Test cases: MOD-F-01 metrics = scikit-learn (and the replay's AUC); MOD-F-02 no leakage (labels only after
+            T0 + 48 h, scenarios hide the other columns, online learns each label late); MOD-F-03 the
+            references (prior, magnitude, location share per cell, logistic regression = scikit-learn, own
+            label left out, logistic_full: a near earthquake above a far one); MOD-F-04 bootstrap of whole
+            days (paired) and scores by magnitude, distance, month and differences, also within subsets;
+            MOD-F-05 independent earthquakes: an aftershock is predicted, never learnt from or scored, a
+            labelled row without the flag is refused, the distance classes; the Spark batch model through
+            the contract on 2 test periods
+Data:       made-up earthquakes of the contract (contract.synthetic_rows) spread over 2024-2025
+Run:        2026-12-11, host Python 3.12.10 and the cluster image (Python 3.8.10, scikit-learn 1.3.2, Spark 3.5.3)
+Expected:   all pass; in the cluster image none skipped (the host has no Java, so its Spark test skips; CI 3.11 has Java)
+Actual:     host 19 passed, 1 skipped (Spark, no Java); cluster image 20 passed, 0 skipped;
+            all tests in the cluster image (the code of all MS3 branches): 199 passed, 0 skipped (1 min 54 s)
+Result:     PASS
+----------------------------------------------------------------------------------------------------------
+
+=== 1. Host, Python 3.12: python -m pytest tests/test_model_evaluation.py tests/test_model_evaluation_spark.py -vv -rs
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\micha\Desktop\BigData Seismic\seismic-attention\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\micha\Desktop\BigData Seismic\seismic-attention
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.5
+collecting ... collected 19 items / 1 skipped
+
+tests/test_model_evaluation.py::test_metrics_agree_with_scikit_learn PASSED [  5%]
+tests/test_model_evaluation.py::test_metrics_without_one_class PASSED    [ 10%]
+tests/test_model_evaluation.py::test_scenarios_hide_the_other_columns PASSED [ 15%]
+tests/test_model_evaluation.py::test_independent_population_hides_the_labels_of_aftershocks PASSED [ 21%]
+tests/test_model_evaluation.py::test_models_learn_and_are_scored_only_on_independent_earthquakes PASSED [ 26%]
+tests/test_model_evaluation.py::test_distance_to_the_named_place PASSED  [ 31%]
+tests/test_model_evaluation.py::test_folds_cut_2025_into_whole_months PASSED [ 36%]
+tests/test_model_evaluation.py::test_training_uses_only_labels_known_at_the_start_of_each_period PASSED [ 42%]
+tests/test_model_evaluation.py::test_online_model_learns_every_label_and_is_scored_on_2025 PASSED [ 47%]
+tests/test_model_evaluation.py::test_prior_and_magnitude_references PASSED [ 52%]
+tests/test_model_evaluation.py::test_location_reference_learns_the_share_of_each_cell PASSED [ 57%]
+tests/test_model_evaluation.py::test_logistic_fit_agrees_with_scikit_learn PASSED [ 63%]
+tests/test_model_evaluation.py::test_logistic_reference_uses_the_location_without_its_own_label PASSED [ 68%]
+tests/test_model_evaluation.py::test_logistic_full_also_knows_depth_and_distance PASSED [ 73%]
+tests/test_model_evaluation.py::test_logistic_reference_in_every_scenario PASSED [ 78%]
+tests/test_model_evaluation.py::test_column_auc_without_a_model PASSED   [ 84%]
+tests/test_model_evaluation.py::test_bootstrap_draws_whole_days_and_pairs_the_series PASSED [ 89%]
+tests/test_model_evaluation.py::test_score_gives_intervals_by_magnitude_month_and_differences PASSED [ 94%]
+tests/test_model_evaluation.py::test_score_by_distance_and_group_with_differences_in_the_subsets PASSED [100%]
+
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_model_evaluation_spark.py:13: Java not found - run Spark tests with: python scripts/run_spark_tests.py
+======================== 19 passed, 1 skipped in 3.29s ========================
+
+=== 2. Cluster image, Python 3.8: python scripts/run_spark_tests.py -vv -rs -k model_evaluation
+============================= test session starts ==============================
+platform linux -- Python 3.8.10, pytest-8.3.5, pluggy-1.5.0 -- /usr/bin/python3
+rootdir: /opt/app
+configfile: pyproject.toml
+plugins: anyio-4.5.2, time-machine-2.15.0
+collecting ... collected 199 items / 179 deselected / 20 selected
+
+tests/test_model_evaluation.py::test_metrics_agree_with_scikit_learn PASSED [  5%]
+tests/test_model_evaluation.py::test_metrics_without_one_class PASSED    [ 10%]
+tests/test_model_evaluation.py::test_scenarios_hide_the_other_columns PASSED [ 15%]
+tests/test_model_evaluation.py::test_independent_population_hides_the_labels_of_aftershocks PASSED [ 20%]
+tests/test_model_evaluation.py::test_models_learn_and_are_scored_only_on_independent_earthquakes PASSED [ 25%]
+tests/test_model_evaluation.py::test_distance_to_the_named_place PASSED  [ 30%]
+tests/test_model_evaluation.py::test_folds_cut_2025_into_whole_months PASSED [ 35%]
+tests/test_model_evaluation.py::test_training_uses_only_labels_known_at_the_start_of_each_period PASSED [ 40%]
+tests/test_model_evaluation.py::test_online_model_learns_every_label_and_is_scored_on_2025 PASSED [ 45%]
+tests/test_model_evaluation.py::test_prior_and_magnitude_references PASSED [ 50%]
+tests/test_model_evaluation.py::test_location_reference_learns_the_share_of_each_cell PASSED [ 55%]
+tests/test_model_evaluation.py::test_logistic_fit_agrees_with_scikit_learn PASSED [ 60%]
+tests/test_model_evaluation.py::test_logistic_reference_uses_the_location_without_its_own_label PASSED [ 65%]
+tests/test_model_evaluation.py::test_logistic_full_also_knows_depth_and_distance PASSED [ 70%]
+tests/test_model_evaluation.py::test_logistic_reference_in_every_scenario PASSED [ 75%]
+tests/test_model_evaluation.py::test_column_auc_without_a_model PASSED   [ 80%]
+tests/test_model_evaluation.py::test_bootstrap_draws_whole_days_and_pairs_the_series PASSED [ 85%]
+tests/test_model_evaluation.py::test_score_gives_intervals_by_magnitude_month_and_differences PASSED [ 90%]
+tests/test_model_evaluation.py::test_score_by_distance_and_group_with_differences_in_the_subsets PASSED [ 95%]
+tests/test_model_evaluation_spark.py::test_batch_model_retrained_and_frozen_through_the_contract PASSED [100%]
+
+===================== 20 passed, 179 deselected in 19.04s ======================
+
+=== 3. Cluster image, Python 3.8, all tests: python scripts/run_spark_tests.py -v -rs
+============================= test session starts ==============================
+platform linux -- Python 3.8.10, pytest-8.3.5, pluggy-1.5.0
+rootdir: /opt/app
+configfile: pyproject.toml
+plugins: anyio-4.5.2, time-machine-2.15.0
+collected 199 items
+
+tests/test_backfill.py .......                                           [  3%]
+tests/test_bluesky_api.py ......................                         [ 14%]
+tests/test_bluesky_preprocess.py ...........                             [ 20%]
+tests/test_bot_filter.py ...........                                     [ 25%]
+tests/test_bot_history.py ..                                             [ 26%]
+tests/test_bsky_features.py .....                                        [ 29%]
+tests/test_bsky_features_stream.py .                                     [ 29%]
+tests/test_bsky_places.py .....                                          [ 32%]
+tests/test_bsky_streaming.py .                                           [ 32%]
+tests/test_eval_topic_filter.py ........                                 [ 36%]
+tests/test_evaluation.py ..........                                      [ 41%]
+tests/test_features.py ...............................                   [ 57%]
+tests/test_label_sample.py .......                                       [ 60%]
+tests/test_labels.py .................                                   [ 69%]
+tests/test_load_history.py ....                                          [ 71%]
+tests/test_model_contract.py .......                                     [ 74%]
+tests/test_model_contract_spark.py ......                                [ 77%]
+tests/test_model_evaluation.py ...................                       [ 87%]
+tests/test_model_evaluation_spark.py .                                   [ 87%]
+tests/test_nifi_gdelt_flow.py ......                                     [ 90%]
+tests/test_replay_controller.py .....                                    [ 93%]
+tests/test_replay_models.py .......                                      [ 96%]
+tests/test_replay_speed.py ..                                            [ 97%]
+tests/test_topic_filter.py ....                                          [100%]
+
+======================= 199 passed in 113.87s (0:01:53) ========================
+exit code (all) 0, end 2026-12-11 18:48:48

@@ -1,0 +1,105 @@
+Test case: MOD-I-02 - the whole evaluation on the independent earthquakes (default, as in MS2): batch
+           retrained 12 times and frozen, online test-then-train, 4 scenarios, 5 references, 1,000
+           bootstrap samples of days; MOD-E-06: batch training time
+Command:   python scripts/run_model_eval.py      (one-off spark-tests container: Python 3.8.10, Spark 3.5.3, local[4])
+Run:       2026-12-11 18:00:17 - 18:02:43 local time (137 s in the container), exit code 0
+Expected:  exit code 0; no model learns from an aftershock and none is scored; every series scored on the same earthquakes (T0 in 2025);
+           each batch training <= 180 s (contract.FIT_SECONDS_MAX); outputs in data/processed/eval/models
+Actual:    22 series, all scored on 4,504 earthquakes; the models got 9,137 of the
+           14,565 labels (5,428 labelled aftershocks); 52 batch trainings, fit time
+           0.4-5.3 s (the longest is the first: it starts the JVM); results.md, results.csv,
+           comparisons.csv, results.json, predictions.csv.gz written
+Result:    PASS
+Note:      Docker build lines and Spark progress bars removed. Times inside the log are UTC (container).
+----------------------------------------------------------------------------------------------------------
+start 2026-12-11T18:00:17
+17:00:28 model table: 14956 earthquakes, 14565 with a label; quakes=independent: the models learn from 9137 labels
+17:00:28 references: prior, magnitude, location (and logistic in every scenario below)
+17:00:29 batch:retrained:usgs (spark_ml, 12 trainings)
+17:00:35   2025-01-01: trained on 4612, tested on 430, 5.8 s
+17:00:36   2025-02-01: trained on 5035, tested on 382, 1.1 s
+17:00:37   2025-03-01: trained on 5415, tested on 412, 1.1 s
+17:00:38   2025-04-01: trained on 5832, tested on 358, 0.8 s
+17:00:38   2025-05-01: trained on 6192, tested on 400, 0.9 s
+17:00:39   2025-06-01: trained on 6590, tested on 126, 0.9 s
+17:00:40   2025-07-01: trained on 6741, tested on 416, 0.8 s
+17:00:41   2025-08-01: trained on 7135, tested on 374, 0.8 s
+17:00:42   2025-09-01: trained on 7503, tested on 399, 0.7 s
+17:00:42   2025-10-01: trained on 7906, tested on 424, 0.7 s
+17:00:43   2025-11-01: trained on 8333, tested on 398, 0.7 s
+17:00:44   2025-12-01: trained on 8729, tested on 385, 0.7 s
+17:00:45 batch:frozen:usgs: trained on 4612, 0.7 s
+17:00:45 online:test-then-train:usgs: 14956 predicted, 9137 labels learnt, 0.6 s
+17:00:46 logistic:retrained:usgs: 12 trainings, 0.1 s
+17:00:46 logistic_full:retrained:usgs: 12 trainings, 0.2 s
+17:00:46 batch:retrained:usgs_t0 (spark_ml, 12 trainings)
+17:00:47   2025-01-01: trained on 4612, tested on 430, 0.8 s
+17:00:48   2025-02-01: trained on 5035, tested on 382, 0.7 s
+17:00:49   2025-03-01: trained on 5415, tested on 412, 0.7 s
+17:00:49   2025-04-01: trained on 5832, tested on 358, 0.7 s
+17:00:50   2025-05-01: trained on 6192, tested on 400, 0.6 s
+17:00:51   2025-06-01: trained on 6590, tested on 126, 0.6 s
+17:00:51   2025-07-01: trained on 6741, tested on 416, 0.8 s
+17:00:52   2025-08-01: trained on 7135, tested on 374, 0.6 s
+17:00:53   2025-09-01: trained on 7503, tested on 399, 0.7 s
+17:00:53   2025-10-01: trained on 7906, tested on 424, 0.7 s
+17:00:54   2025-11-01: trained on 8333, tested on 398, 0.6 s
+17:00:55   2025-12-01: trained on 8729, tested on 385, 0.6 s
+17:00:55 batch:frozen:usgs_t0: trained on 4612, 0.6 s
+17:00:56 online:test-then-train:usgs_t0: 14956 predicted, 9137 labels learnt, 0.3 s
+17:00:56 logistic:retrained:usgs_t0: 12 trainings, 0.1 s
+17:00:56 batch:retrained:usgs_t0_t15 (spark_ml, 12 trainings)
+17:00:57   2025-01-01: trained on 4612, tested on 430, 0.8 s
+17:00:58   2025-02-01: trained on 5035, tested on 382, 0.9 s
+17:00:58   2025-03-01: trained on 5415, tested on 412, 0.8 s
+17:00:59   2025-04-01: trained on 5832, tested on 358, 0.9 s
+17:01:00   2025-05-01: trained on 6192, tested on 400, 0.9 s
+17:01:01   2025-06-01: trained on 6590, tested on 126, 0.8 s
+17:01:02   2025-07-01: trained on 6741, tested on 416, 0.8 s
+17:01:03   2025-08-01: trained on 7135, tested on 374, 0.8 s
+17:01:04   2025-09-01: trained on 7503, tested on 399, 0.8 s
+17:01:04   2025-10-01: trained on 7906, tested on 424, 0.8 s
+17:01:05   2025-11-01: trained on 8333, tested on 398, 0.8 s
+17:01:06   2025-12-01: trained on 8729, tested on 385, 0.9 s
+17:01:07 batch:frozen:usgs_t0_t15: trained on 4612, 0.8 s
+17:01:07 online:test-then-train:usgs_t0_t15: 14956 predicted, 9137 labels learnt, 0.3 s
+17:01:08 logistic:retrained:usgs_t0_t15: 12 trainings, 0.4 s
+17:01:09 logistic_full:retrained:usgs_t0_t15: 12 trainings, 0.4 s
+17:01:09 batch:retrained:all_posts (spark_ml, 12 trainings)
+17:01:09   2025-01-01: trained on 4612, tested on 430, 0.7 s
+17:01:10   2025-02-01: trained on 5035, tested on 382, 0.7 s
+17:01:11   2025-03-01: trained on 5415, tested on 412, 0.7 s
+17:01:12   2025-04-01: trained on 5832, tested on 358, 0.7 s
+17:01:12   2025-05-01: trained on 6192, tested on 400, 0.7 s
+17:01:13   2025-06-01: trained on 6590, tested on 126, 0.7 s
+17:01:14   2025-07-01: trained on 6741, tested on 416, 0.7 s
+17:01:15   2025-08-01: trained on 7135, tested on 374, 0.7 s
+17:01:15   2025-09-01: trained on 7503, tested on 399, 0.8 s
+17:01:16   2025-10-01: trained on 7906, tested on 424, 0.7 s
+17:01:17   2025-11-01: trained on 8333, tested on 398, 0.8 s
+17:01:18   2025-12-01: trained on 8729, tested on 385, 1.0 s
+17:01:19 batch:frozen:all_posts: trained on 4612, 0.8 s
+17:01:19 online:test-then-train:all_posts: 14956 predicted, 9137 labels learnt, 0.3 s
+17:01:20 logistic:retrained:all_posts: 12 trainings, 0.3 s
+17:01:20 scoring 22 series (1000 bootstrap samples of days)
+17:01:35   scored all: 4504 earthquakes, 15.4 s
+17:01:46   scored M4.5-4.9: 3193 earthquakes, 11.1 s
+17:01:51   scored M5.0-5.9: 1198 earthquakes, 5.0 s
+17:01:53   scored M6.0+: 113 earthquakes, 1.7 s
+17:02:00   scored near (<=100 km): 2000 earthquakes, 7.3 s
+17:02:06   scored far (>100 km): 1214 earthquakes, 5.3 s
+17:02:11   scored no named place: 1290 earthquakes, 5.5 s
+17:02:14   scored 2025-01: 430 earthquakes, 2.6 s
+17:02:16   scored 2025-02: 382 earthquakes, 2.5 s
+17:02:19   scored 2025-03: 412 earthquakes, 2.6 s
+17:02:21   scored 2025-04: 358 earthquakes, 2.5 s
+17:02:24   scored 2025-05: 400 earthquakes, 2.5 s
+17:02:26   scored 2025-06: 126 earthquakes, 1.7 s
+17:02:28   scored 2025-07: 416 earthquakes, 2.5 s
+17:02:31   scored 2025-08: 374 earthquakes, 2.6 s
+17:02:33   scored 2025-09: 399 earthquakes, 2.5 s
+17:02:36   scored 2025-10: 424 earthquakes, 2.6 s
+17:02:38   scored 2025-11: 398 earthquakes, 2.5 s
+17:02:41   scored 2025-12: 385 earthquakes, 2.6 s
+17:02:42 done in 137 s: /opt/app/data/processed/eval/models
+exit code 0, end 2026-12-11T18:02:43

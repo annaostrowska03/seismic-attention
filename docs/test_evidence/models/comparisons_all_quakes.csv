@@ -1,0 +1,208 @@
+a,b,subset,n,d_roc_auc,low,high,d_pr_auc,low,high,d_brier,low,high
+batch:retrained:usgs_t0,batch:retrained:usgs,all,8168,0.0696,0.02167,0.12603,0.06538,0.01702,0.10516,-0.01489,-0.02742,-0.00616
+batch:retrained:usgs_t0_t15,batch:retrained:usgs_t0,all,8168,0.05561,0.04306,0.06835,0.06213,0.04332,0.08782,-0.01455,-0.01932,-0.00983
+batch:retrained:usgs_t0_t15,batch:retrained:usgs,all,8168,0.12522,0.07652,0.18097,0.12752,0.09506,0.15218,-0.02944,-0.04609,-0.01677
+batch:retrained:usgs_t0_t15,batch:retrained:all_posts,all,8168,-0.12344,-0.1475,-0.09995,-0.05326,-0.07346,-0.03649,0.02793,0.02338,0.03297
+online:test-then-train:usgs_t0,online:test-then-train:usgs,all,8168,0.03858,-0.00789,0.1008,0.04991,-0.00633,0.0976,-0.00541,-0.0153,0.00143
+online:test-then-train:usgs_t0_t15,online:test-then-train:usgs_t0,all,8168,0.05972,0.03996,0.0823,0.05234,0.03298,0.08682,-0.00979,-0.01372,-0.00616
+online:test-then-train:usgs_t0_t15,online:test-then-train:usgs,all,8168,0.0983,0.0495,0.15173,0.10224,0.06287,0.13475,-0.0152,-0.02409,-0.00719
+online:test-then-train:usgs_t0_t15,online:test-then-train:all_posts,all,8168,-0.10737,-0.14055,-0.07093,-0.04543,-0.06586,-0.02582,0.02122,0.00632,0.03087
+logistic:retrained:usgs_t0,logistic:retrained:usgs,all,8168,0.01058,0.00173,0.0232,0.00581,0.00087,0.01171,-0.01285,-0.02529,-0.00436
+logistic:retrained:usgs_t0_t15,logistic:retrained:usgs_t0,all,8168,0.03133,0.01242,0.05391,0.02608,0.01277,0.03828,-0.01793,-0.03225,-0.00605
+logistic:retrained:usgs_t0_t15,logistic:retrained:usgs,all,8168,0.04191,0.01488,0.07716,0.03189,0.01446,0.0492,-0.03078,-0.0572,-0.01075
+logistic:retrained:usgs_t0_t15,logistic:retrained:all_posts,all,8168,0.0052,-0.00396,0.0152,0.00806,-0.0,0.01409,0.00131,-0.00386,0.00584
+batch:retrained:usgs_t0_t15,batch:frozen:usgs_t0_t15,all,8168,-0.00516,-0.01408,0.00402,-0.0023,-0.00607,0.00167,-0.00627,-0.00821,-0.00428
+online:test-then-train:usgs_t0_t15,batch:retrained:usgs_t0_t15,all,8168,0.00095,-0.01556,0.01778,-0.00181,-0.00912,0.0072,0.00097,-0.00225,0.00409
+batch:retrained:usgs_t0_t15,magnitude:retrained,all,8168,0.12522,0.07652,0.18097,0.12752,0.09506,0.15219,-0.02944,-0.04609,-0.01677
+online:test-then-train:usgs_t0_t15,magnitude:retrained,all,8168,0.12616,0.0801,0.1793,0.12571,0.09478,0.15022,-0.02848,-0.04338,-0.01672
+batch:retrained:usgs_t0_t15,location:retrained,all,8168,-0.1768,-0.23744,-0.10847,-0.06527,-0.11745,-0.02152,0.04215,0.01135,0.06738
+online:test-then-train:usgs_t0_t15,location:retrained,all,8168,-0.17586,-0.23444,-0.1087,-0.06708,-0.11645,-0.02444,0.04312,0.01259,0.06788
+batch:retrained:usgs_t0_t15,logistic:retrained:usgs_t0_t15,all,8168,-0.2228,-0.25932,-0.18625,-0.10146,-0.1373,-0.07146,0.0689,0.05891,0.07969
+online:test-then-train:usgs_t0_t15,logistic:retrained:usgs_t0_t15,all,8168,-0.22185,-0.25618,-0.18896,-0.10327,-0.13712,-0.07474,0.06987,0.0605,0.08012
+logistic:retrained:usgs,location:retrained,all,8168,0.00408,0.00144,0.00659,0.0043,0.00146,0.00699,0.00403,-1e-05,0.00837
+logistic_full:retrained:usgs_t0_t15,logistic_full:retrained:usgs,all,8168,0.03116,0.01096,0.05801,0.0225,0.00946,0.03664,-0.02678,-0.04956,-0.00987
+logistic_full:retrained:usgs,logistic:retrained:usgs,all,8168,0.04484,0.03688,0.05219,0.02805,0.02237,0.03432,-0.02618,-0.03002,-0.02203
+batch:retrained:usgs_t0,batch:retrained:usgs,M4.5-4.9,6117,0.07369,0.02417,0.12862,0.07494,0.02045,0.11676,-0.01565,-0.02782,-0.00699
+batch:retrained:usgs_t0_t15,batch:retrained:usgs_t0,M4.5-4.9,6117,0.04808,0.0351,0.06098,0.05759,0.04105,0.08387,-0.01384,-0.01886,-0.00891
+batch:retrained:usgs_t0_t15,batch:retrained:usgs,M4.5-4.9,6117,0.12176,0.07426,0.17415,0.13253,0.09512,0.16088,-0.0295,-0.04634,-0.01666
+batch:retrained:usgs_t0_t15,batch:retrained:all_posts,M4.5-4.9,6117,-0.1132,-0.13744,-0.08978,-0.05137,-0.07134,-0.03521,0.02814,0.02323,0.03334
+online:test-then-train:usgs_t0,online:test-then-train:usgs,M4.5-4.9,6117,0.03259,-0.00901,0.08733,0.0443,-0.00928,0.09097,-0.00468,-0.01393,0.00174
+online:test-then-train:usgs_t0_t15,online:test-then-train:usgs_t0,M4.5-4.9,6117,0.05012,0.02919,0.07175,0.04818,0.02965,0.08181,-0.00849,-0.01233,-0.00474
+online:test-then-train:usgs_t0_t15,online:test-then-train:usgs,M4.5-4.9,6117,0.08271,0.03864,0.13181,0.09247,0.05437,0.12657,-0.01317,-0.02199,-0.00572
+online:test-then-train:usgs_t0_t15,online:test-then-train:all_posts,M4.5-4.9,6117,-0.10744,-0.13899,-0.07272,-0.04707,-0.06905,-0.02664,0.02014,0.00656,0.02925
+logistic:retrained:usgs_t0,logistic:retrained:usgs,M4.5-4.9,6117,0.00895,0.00142,0.01952,0.00522,0.00026,0.01043,-0.01284,-0.02485,-0.00486
+logistic:retrained:usgs_t0_t15,logistic:retrained:usgs_t0,M4.5-4.9,6117,0.03103,0.01307,0.05346,0.02933,0.01395,0.0437,-0.01755,-0.03131,-0.0063
+logistic:retrained:usgs_t0_t15,logistic:retrained:usgs,M4.5-4.9,6117,0.03998,0.0153,0.07327,0.03455,0.01538,0.05348,-0.0304,-0.05602,-0.01162
+logistic:retrained:usgs_t0_t15,logistic:retrained:all_posts,M4.5-4.9,6117,0.00373,-0.00496,0.01301,0.00871,-0.00089,0.01642,0.00224,-0.00251,0.00672
+batch:retrained:usgs_t0_t15,batch:frozen:usgs_t0_t15,M4.5-4.9,6117,-0.0041,-0.01728,0.00876,-0.00269,-0.00874,0.0037,-0.00795,-0.01017,-0.00577
+online:test-then-train:usgs_t0_t15,batch:retrained:usgs_t0_t15,M4.5-4.9,6117,-0.00535,-0.02579,0.01345,-0.00443,-0.01314,0.00525,-0.00032,-0.00386,0.0033
+batch:retrained:usgs_t0_t15,magnitude:retrained,M4.5-4.9,6117,0.12176,0.07426,0.17415,0.13253,0.09512,0.16088,-0.0295,-0.04634,-0.01666
+online:test-then-train:usgs_t0_t15,magnitude:retrained,M4.5-4.9,6117,0.11641,0.06917,0.16909,0.1281,0.09038,0.15672,-0.02982,-0.04498,-0.01785
+batch:retrained:usgs_t0_t15,location:retrained,M4.5-4.9,6117,-0.17282,-0.22956,-0.10795,-0.06372,-0.11397,-0.01943,0.04581,0.01672,0.06838
+online:test-then-train:usgs_t0_t15,location:retrained,M4.5-4.9,6117,-0.17817,-0.23298,-0.11482,-0.06815,-0.11658,-0.02427,0.04549,0.01804,0.06702
+batch:retrained:usgs_t0_t15,logistic:retrained:usgs_t0_t15,M4.5-4.9,6117,-0.21625,-0.25111,-0.18085,-0.10102,-0.13385,-0.07218,0.06741,0.05671,0.07764
+online:test-then-train:usgs_t0_t15,logistic:retrained:usgs_t0_t15,M4.5-4.9,6117,-0.22161,-0.25459,-0.19128,-0.10545,-0.13699,-0.07808,0.06709,0.05762,0.07697
+logistic:retrained:usgs,location:retrained,M4.5-4.9,6117,0.00345,0.002,0.00487,0.00276,0.0006,0.00471,0.00879,0.00347,0.01472
+logistic_full:retrained:usgs_t0_t15,logistic_full:retrained:usgs,M4.5-4.9,6117,0.0323,0.01187,0.05987,0.02564,0.01048,0.04166,-0.02773,-0.0511,-0.01106
+logistic_full:retrained:usgs,logistic:retrained:usgs,M4.5-4.9,6117,0.04177,0.03469,0.04836,0.02829,0.02108,0.03639,-0.02443,-0.02794,-0.02071
+batch:retrained:usgs_t0,batch:retrained:usgs,M5.0-5.9,1912,0.10613,0.02148,0.19949,0.08804,0.01497,0.14001,-0.0134,-0.02682,-0.00259
+batch:retrained:usgs_t0_t15,batch:retrained:usgs_t0,M5.0-5.9,1912,0.07319,0.05053,0.09872,0.06266,0.03941,0.10355,-0.01571,-0.02091,-0.00961
+batch:retrained:usgs_t0_t15,batch:retrained:usgs,M5.0-5.9,1912,0.17931,0.09825,0.26851,0.1507,0.10267,0.18561,-0.02911,-0.04587,-0.01398
+batch:retrained:usgs_t0_t15,batch:retrained:all_posts,M5.0-5.9,1912,-0.15579,-0.20106,-0.12002,-0.05695,-0.08785,-0.03773,0.02879,0.02092,0.03777
+online:test-then-train:usgs_t0,online:test-then-train:usgs,M5.0-5.9,1912,0.06597,-0.01294,0.16135,0.07471,-0.00181,0.13205,-0.00761,-0.01887,0.00183
+online:test-then-train:usgs_t0_t15,online:test-then-train:usgs_t0,M5.0-5.9,1912,0.09232,0.05956,0.12789,0.06053,0.03405,0.10993,-0.01252,-0.01853,-0.00702
+online:test-then-train:usgs_t0_t15,online:test-then-train:usgs,M5.0-5.9,1912,0.15829,0.07879,0.24019,0.13524,0.07982,0.17388,-0.02014,-0.03136,-0.00868
+online:test-then-train:usgs_t0_t15,online:test-then-train:all_posts,M5.0-5.9,1912,-0.11694,-0.16853,-0.074,-0.04593,-0.07415,-0.02685,0.02614,0.00756,0.04304
+logistic:retrained:usgs_t0,logistic:retrained:usgs,M5.0-5.9,1912,0.01153,0.00097,0.02544,0.00477,-0.00072,0.01011,-0.01352,-0.02792,-0.0028
+logistic:retrained:usgs_t0_t15,logistic:retrained:usgs_t0,M5.0-5.9,1912,0.03082,0.00734,0.05643,0.02031,0.00605,0.03207,-0.01907,-0.0358,-0.00393
+logistic:retrained:usgs_t0_t15,logistic:retrained:usgs,M5.0-5.9,1912,0.04234,0.00959,0.08069,0.02507,0.00689,0.04073,-0.0326,-0.06392,-0.00733
+logistic:retrained:usgs_t0_t15,logistic:retrained:all_posts,M5.0-5.9,1912,0.00749,-0.00607,0.01904,0.00682,-0.00188,0.01428,-0.0015,-0.00756,0.00515
+batch:retrained:usgs_t0_t15,batch:frozen:usgs_t0_t15,M5.0-5.9,1912,0.00068,-0.01581,0.01848,-0.00013,-0.00648,0.00746,-0.00139,-0.00361,0.00071
+online:test-then-train:usgs_t0_t15,batch:retrained:usgs_t0_t15,M5.0-5.9,1912,0.01182,-0.01586,0.0425,-0.00207,-0.01435,0.01132,0.00519,0.00017,0.00997
+batch:retrained:usgs_t0_t15,magnitude:retrained,M5.0-5.9,1912,0.17934,0.09826,0.26849,0.15073,0.10271,0.18563,-0.0291,-0.04587,-0.01398
+online:test-then-train:usgs_t0_t15,magnitude:retrained,M5.0-5.9,1912,0.19116,0.11219,0.27126,0.14866,0.10053,0.18357,-0.02392,-0.0394,-0.0098
+batch:retrained:usgs_t0_t15,location:retrained,M5.0-5.9,1912,-0.20758,-0.29317,-0.11571,-0.07755,-0.14472,-0.02822,0.036,-0.00661,0.07306
+online:test-then-train:usgs_t0_t15,location:retrained,M5.0-5.9,1912,-0.19576,-0.27549,-0.1129,-0.07962,-0.14323,-0.03331,0.04119,0.00024,0.078
+batch:retrained:usgs_t0_t15,logistic:retrained:usgs_t0_t15,M5.0-5.9,1912,-0.2485,-0.30543,-0.19472,-0.10138,-0.15312,-0.06616,0.0762,0.06253,0.09078
+online:test-then-train:usgs_t0_t15,logistic:retrained:usgs_t0_t15,M5.0-5.9,1912,-0.23668,-0.28967,-0.18712,-0.10344,-0.15214,-0.06926,0.08139,0.06791,0.09609
+logistic:retrained:usgs,location:retrained,M5.0-5.9,1912,-0.00143,-0.0057,0.00245,-0.00125,-0.00464,0.00195,-0.0076,-0.01016,-0.00477
+logistic_full:retrained:usgs_t0_t15,logistic_full:retrained:usgs,M5.0-5.9,1912,0.02549,0.00463,0.0516,0.01535,0.00328,0.02759,-0.02474,-0.04812,-0.00564
+logistic_full:retrained:usgs,logistic:retrained:usgs,M5.0-5.9,1912,0.04896,0.03588,0.06092,0.02625,0.01904,0.0347,-0.03084,-0.03758,-0.02321
+batch:retrained:usgs_t0,batch:retrained:usgs,M6.0+,139,-0.00455,-0.09438,0.08925,-0.01751,-0.07405,0.03018,-0.00192,-0.00844,0.00558
+batch:retrained:usgs_t0_t15,batch:retrained:usgs_t0,M6.0+,139,0.19969,0.08509,0.33311,0.1067,0.04589,0.17887,-0.02987,-0.04343,-0.01471
+batch:retrained:usgs_t0_t15,batch:retrained:usgs,M6.0+,139,0.19514,0.07497,0.30701,0.0892,0.03709,0.13871,-0.03179,-0.04446,-0.01757
+batch:retrained:usgs_t0_t15,batch:retrained:all_posts,M6.0+,139,-0.02853,-0.10909,0.0504,-0.00404,-0.02743,0.01904,0.00717,-0.0183,0.03232
+online:test-then-train:usgs_t0,online:test-then-train:usgs,M6.0+,139,0.04734,-0.02809,0.13415,0.01566,-0.03023,0.05759,-0.007,-0.01747,0.00212
+online:test-then-train:usgs_t0_t15,online:test-then-train:usgs_t0,M6.0+,139,0.19154,0.07119,0.31254,0.09272,0.03634,0.15032,-0.02941,-0.05127,-0.00501
+online:test-then-train:usgs_t0_t15,online:test-then-train:usgs,M6.0+,139,0.23887,0.10733,0.37102,0.10838,0.0506,0.15985,-0.03641,-0.06019,-0.00975
+online:test-then-train:usgs_t0_t15,online:test-then-train:all_posts,M6.0+,139,-0.02539,-0.09293,0.04036,-0.00793,-0.02894,0.0112,0.00097,-0.0279,0.03517
+logistic:retrained:usgs_t0,logistic:retrained:usgs,M6.0+,139,0.01176,-0.00254,0.02709,0.00479,-0.00023,0.01035,-0.00374,-0.01162,0.00329
+logistic:retrained:usgs_t0_t15,logistic:retrained:usgs_t0,M6.0+,139,0.08025,0.03061,0.12714,0.02954,0.01079,0.05171,-0.01899,-0.03299,-0.0049
+logistic:retrained:usgs_t0_t15,logistic:retrained:usgs,M6.0+,139,0.09201,0.03562,0.14747,0.03434,0.0125,0.05914,-0.02273,-0.04388,-0.00427
+logistic:retrained:usgs_t0_t15,logistic:retrained:all_posts,M6.0+,139,0.02539,-0.00561,0.05777,0.00872,-0.00099,0.01887,-0.00082,-0.01262,0.01186
+batch:retrained:usgs_t0_t15,batch:frozen:usgs_t0_t15,M6.0+,139,0.01034,-0.0131,0.03445,0.00182,-0.00302,0.00722,0.00026,-0.00254,0.00333
+online:test-then-train:usgs_t0_t15,batch:retrained:usgs_t0_t15,M6.0+,139,0.01034,-0.05282,0.08003,7e-05,-0.01581,0.01761,-0.0005,-0.02102,0.02003
+batch:retrained:usgs_t0_t15,magnitude:retrained,M6.0+,139,0.19514,0.07497,0.30701,0.0892,0.03709,0.13871,-0.03179,-0.04444,-0.01756
+online:test-then-train:usgs_t0_t15,magnitude:retrained,M6.0+,139,0.20549,0.07139,0.33046,0.08926,0.0373,0.13903,-0.03228,-0.05468,-0.00731
+batch:retrained:usgs_t0_t15,location:retrained,M6.0+,139,-0.00815,-0.13221,0.11307,0.00976,-0.0321,0.0505,-0.03412,-0.07759,0.0186
+online:test-then-train:usgs_t0_t15,location:retrained,M6.0+,139,0.00219,-0.12913,0.13172,0.00983,-0.03529,0.05121,-0.03462,-0.08022,0.01682
+batch:retrained:usgs_t0_t15,logistic:retrained:usgs_t0_t15,M6.0+,139,-0.10878,-0.18513,-0.03594,-0.02809,-0.05786,-0.00566,0.03403,0.01095,0.059
+online:test-then-train:usgs_t0_t15,logistic:retrained:usgs_t0_t15,M6.0+,139,-0.09843,-0.18573,-0.01478,-0.02802,-0.06052,-0.0027,0.03354,0.00211,0.06588
+logistic:retrained:usgs,location:retrained,M6.0+,139,0.00862,-0.01811,0.0333,0.00351,-0.0059,0.01298,-0.04543,-0.07239,-0.0187
+logistic_full:retrained:usgs_t0_t15,logistic_full:retrained:usgs,M6.0+,139,0.04263,0.01328,0.07943,0.01345,0.00377,0.02591,-0.01282,-0.02496,-0.0006
+logistic_full:retrained:usgs,logistic:retrained:usgs,M6.0+,139,0.09922,0.05358,0.14604,0.03515,0.01546,0.05777,-0.03887,-0.0532,-0.02596
+batch:retrained:usgs_t0,batch:retrained:usgs,near (<=100 km),3048,0.04172,0.01388,0.06896,0.00538,-0.00244,0.01303,-0.02313,-0.02803,-0.01872
+batch:retrained:usgs_t0_t15,batch:retrained:usgs_t0,near (<=100 km),3048,0.02359,-0.00337,0.0513,0.01467,0.00573,0.02277,0.00473,-0.00087,0.01017
+batch:retrained:usgs_t0_t15,batch:retrained:usgs,near (<=100 km),3048,0.0653,0.03303,0.09818,0.02005,0.01037,0.03014,-0.0184,-0.02703,-0.01045
+batch:retrained:usgs_t0_t15,batch:retrained:all_posts,near (<=100 km),3048,0.0263,-0.01365,0.06559,0.00616,-0.00144,0.01421,0.05307,0.04507,0.06152
+online:test-then-train:usgs_t0,online:test-then-train:usgs,near (<=100 km),3048,0.04496,0.02084,0.06926,0.00949,0.00122,0.01747,0.00526,0.00059,0.00933
+online:test-then-train:usgs_t0_t15,online:test-then-train:usgs_t0,near (<=100 km),3048,0.02647,-0.00863,0.05741,0.01555,0.00532,0.0251,0.00274,-0.00158,0.00733
+online:test-then-train:usgs_t0_t15,online:test-then-train:usgs,near (<=100 km),3048,0.07144,0.0333,0.10696,0.02504,0.01402,0.03515,0.00799,0.00144,0.01497
+online:test-then-train:usgs_t0_t15,online:test-then-train:all_posts,near (<=100 km),3048,0.00902,-0.03274,0.04676,0.00579,-0.00339,0.01527,0.0185,0.0106,0.02615
+logistic:retrained:usgs_t0,logistic:retrained:usgs,near (<=100 km),3048,0.00533,0.00041,0.01113,0.00084,-0.00038,0.00219,-0.0095,-0.01286,-0.00708
+logistic:retrained:usgs_t0_t15,logistic:retrained:usgs_t0,near (<=100 km),3048,0.02689,0.01429,0.03992,0.0122,0.00651,0.01838,-0.00437,-0.00897,-0.00055
+logistic:retrained:usgs_t0_t15,logistic:retrained:usgs,near (<=100 km),3048,0.03222,0.01794,0.04874,0.01304,0.00689,0.0198,-0.01388,-0.02084,-0.00805
+logistic:retrained:usgs_t0_t15,logistic:retrained:all_posts,near (<=100 km),3048,0.0095,-0.00511,0.02286,0.00381,-0.00053,0.00801,0.01236,0.00867,0.01623
+batch:retrained:usgs_t0_t15,batch:frozen:usgs_t0_t15,near (<=100 km),3048,-0.05592,-0.07943,-0.03268,-0.00908,-0.0127,-0.0054,-0.02474,-0.02697,-0.02263
+online:test-then-train:usgs_t0_t15,batch:retrained:usgs_t0_t15,near (<=100 km),3048,-0.03613,-0.06754,-0.00504,-0.00663,-0.01179,-0.00111,-0.0256,-0.031,-0.02017
+batch:retrained:usgs_t0_t15,magnitude:retrained,near (<=100 km),3048,0.0653,0.03303,0.09818,0.02005,0.01037,0.03014,-0.0184,-0.02703,-0.01045
+online:test-then-train:usgs_t0_t15,magnitude:retrained,near (<=100 km),3048,0.02917,-0.01163,0.06944,0.01342,0.00291,0.02419,-0.044,-0.05149,-0.03629
+batch:retrained:usgs_t0_t15,location:retrained,near (<=100 km),3048,-0.06472,-0.11093,-0.01526,0.00213,-0.01311,0.01733,0.05667,0.04504,0.0668
+online:test-then-train:usgs_t0_t15,location:retrained,near (<=100 km),3048,-0.10085,-0.15194,-0.05232,-0.00449,-0.02031,0.01137,0.03107,0.02174,0.04023
+batch:retrained:usgs_t0_t15,logistic:retrained:usgs_t0_t15,near (<=100 km),3048,-0.11898,-0.15825,-0.08086,-0.0176,-0.02793,-0.00813,0.0676,0.06016,0.0748
+online:test-then-train:usgs_t0_t15,logistic:retrained:usgs_t0_t15,near (<=100 km),3048,-0.15512,-0.19525,-0.11478,-0.02422,-0.03565,-0.01352,0.042,0.03541,0.04827
+logistic:retrained:usgs,location:retrained,near (<=100 km),3048,0.02204,0.01459,0.02918,0.00669,0.00387,0.00926,0.00295,0.001,0.0049
+logistic_full:retrained:usgs_t0_t15,logistic_full:retrained:usgs,near (<=100 km),3048,0.02706,0.01162,0.0442,0.00727,0.00365,0.01142,-0.00603,-0.01009,-0.00268
+logistic_full:retrained:usgs,logistic:retrained:usgs,near (<=100 km),3048,0.02109,0.00546,0.03642,0.01247,0.00592,0.01993,-0.03395,-0.03893,-0.02929
+batch:retrained:usgs_t0,batch:retrained:usgs,far (>100 km),3378,0.12099,0.039,0.20129,0.06858,0.02534,0.09024,-0.03223,-0.05268,-0.01429
+batch:retrained:usgs_t0_t15,batch:retrained:usgs_t0,far (>100 km),3378,0.04267,0.02437,0.06401,0.02356,0.01284,0.04687,-0.01245,-0.02059,-0.00165
+batch:retrained:usgs_t0_t15,batch:retrained:usgs,far (>100 km),3378,0.16366,0.07932,0.24149,0.09214,0.05956,0.10972,-0.04468,-0.07342,-0.01646
+batch:retrained:usgs_t0_t15,batch:retrained:all_posts,far (>100 km),3378,0.01747,-0.00993,0.04714,0.00768,-0.00193,0.02352,0.00082,-0.00533,0.00714
+online:test-then-train:usgs_t0,online:test-then-train:usgs,far (>100 km),3378,0.09097,-0.00021,0.18642,0.05822,0.00299,0.09264,-0.01181,-0.03053,0.00435
+online:test-then-train:usgs_t0_t15,online:test-then-train:usgs_t0,far (>100 km),3378,0.03671,0.00375,0.07808,0.01914,0.00636,0.05134,-0.00259,-0.0101,0.00385
+online:test-then-train:usgs_t0_t15,online:test-then-train:usgs,far (>100 km),3378,0.12768,0.02938,0.2229,0.07736,0.03175,0.1066,-0.0144,-0.03373,0.00436
+online:test-then-train:usgs_t0_t15,online:test-then-train:all_posts,far (>100 km),3378,0.00613,-0.03752,0.0571,0.00515,-0.00831,0.02618,-0.02007,-0.04566,-0.00334
+logistic:retrained:usgs_t0,logistic:retrained:usgs,far (>100 km),3378,0.03122,0.00733,0.05918,0.01148,0.002,0.01989,-0.0261,-0.04892,-0.00757
+logistic:retrained:usgs_t0_t15,logistic:retrained:usgs_t0,far (>100 km),3378,0.09361,0.03109,0.15538,0.04119,0.0174,0.05637,-0.03791,-0.06468,-0.01182
+logistic:retrained:usgs_t0_t15,logistic:retrained:usgs,far (>100 km),3378,0.12483,0.03981,0.21251,0.05267,0.02127,0.0746,-0.06401,-0.11462,-0.01978
+logistic:retrained:usgs_t0_t15,logistic:retrained:all_posts,far (>100 km),3378,0.03484,0.00667,0.05919,0.01813,0.0069,0.02464,-0.00564,-0.01412,0.00402
+batch:retrained:usgs_t0_t15,batch:frozen:usgs_t0_t15,far (>100 km),3378,0.00671,-0.00717,0.02062,0.00146,-0.00257,0.00617,-0.01401,-0.01807,-0.01033
+online:test-then-train:usgs_t0_t15,batch:retrained:usgs_t0_t15,far (>100 km),3378,-0.02934,-0.05558,-0.00413,-0.00805,-0.01757,-0.00029,-0.00526,-0.01134,-3e-05
+batch:retrained:usgs_t0_t15,magnitude:retrained,far (>100 km),3378,0.16366,0.07932,0.24149,0.09214,0.05956,0.10972,-0.04468,-0.07342,-0.01646
+online:test-then-train:usgs_t0_t15,magnitude:retrained,far (>100 km),3378,0.13432,0.04642,0.21768,0.08408,0.05029,0.10397,-0.04993,-0.07597,-0.02523
+batch:retrained:usgs_t0_t15,location:retrained,far (>100 km),3378,0.095,-0.01846,0.19501,0.04144,-0.00832,0.0668,-0.04093,-0.08917,0.00554
+online:test-then-train:usgs_t0_t15,location:retrained,far (>100 km),3378,0.06565,-0.05074,0.17091,0.03339,-0.01854,0.06147,-0.04619,-0.09128,-0.00219
+batch:retrained:usgs_t0_t15,logistic:retrained:usgs_t0_t15,far (>100 km),3378,-0.04393,-0.08364,-0.01055,-0.0141,-0.03645,-0.00223,0.00742,-0.00474,0.02068
+online:test-then-train:usgs_t0_t15,logistic:retrained:usgs_t0_t15,far (>100 km),3378,-0.07327,-0.11838,-0.04158,-0.02216,-0.0465,-0.0091,0.00216,-0.00914,0.01367
+logistic:retrained:usgs,location:retrained,far (>100 km),3378,0.0141,0.0068,0.02295,0.00288,-0.00247,0.00799,0.01567,0.00786,0.0228
+logistic_full:retrained:usgs_t0_t15,logistic_full:retrained:usgs,far (>100 km),3378,0.12375,0.04186,0.20494,0.04956,0.02005,0.06924,-0.05895,-0.10133,-0.02058
+logistic_full:retrained:usgs,logistic:retrained:usgs,far (>100 km),3378,0.03442,0.02443,0.04676,0.01322,0.00854,0.01975,-0.02046,-0.02795,-0.01258
+batch:retrained:usgs_t0,batch:retrained:usgs,no named place,1742,0.07021,0.01555,0.12441,-0.00194,-0.0251,0.02042,0.03314,0.02794,0.03821
+batch:retrained:usgs_t0_t15,batch:retrained:usgs_t0,no named place,1742,-0.01438,-0.06009,0.03086,0.07062,0.00327,0.14952,-0.05237,-0.05779,-0.04581
+batch:retrained:usgs_t0_t15,batch:retrained:usgs,no named place,1742,0.05583,0.00258,0.11133,0.06869,-0.00307,0.15028,-0.01922,-0.02637,-0.01094
+batch:retrained:usgs_t0_t15,batch:retrained:all_posts,no named place,1742,-0.12772,-0.19741,-0.06756,-0.02546,-0.08132,0.03021,0.03653,0.02646,0.04677
+online:test-then-train:usgs_t0,online:test-then-train:usgs,no named place,1742,0.01343,-0.03841,0.07076,0.00795,-0.01423,0.04239,-0.01165,-0.01968,-0.00314
+online:test-then-train:usgs_t0_t15,online:test-then-train:usgs_t0,no named place,1742,0.06903,0.00528,0.13515,0.0613,0.01439,0.13745,-0.04569,-0.05316,-0.0367
+online:test-then-train:usgs_t0_t15,online:test-then-train:usgs,no named place,1742,0.08246,0.02161,0.14082,0.06925,0.01905,0.15259,-0.05734,-0.06832,-0.04548
+online:test-then-train:usgs_t0_t15,online:test-then-train:all_posts,no named place,1742,-0.07462,-0.1367,-0.01825,-0.02832,-0.07515,0.02151,0.10604,0.09592,0.11691
+logistic:retrained:usgs_t0,logistic:retrained:usgs,no named place,1742,0.00088,-0.00439,0.0062,0.00384,-0.00833,0.01845,0.007,0.00524,0.00882
+logistic:retrained:usgs_t0_t15,logistic:retrained:usgs_t0,no named place,1742,0.00717,-0.00168,0.01669,0.05215,-0.01106,0.11942,-0.00291,-0.00621,0.00116
+logistic:retrained:usgs_t0_t15,logistic:retrained:usgs,no named place,1742,0.00806,-0.00272,0.01893,0.05599,-0.01126,0.12924,0.00409,-0.00017,0.0089
+logistic:retrained:usgs_t0_t15,logistic:retrained:all_posts,no named place,1742,-0.00995,-0.02602,0.00396,0.05064,-0.00424,0.09729,-0.00454,-0.00846,-0.00053
+batch:retrained:usgs_t0_t15,batch:frozen:usgs_t0_t15,no named place,1742,-0.05818,-0.10061,-0.01477,-0.02126,-0.034,-0.00766,0.04105,0.03772,0.04448
+online:test-then-train:usgs_t0_t15,batch:retrained:usgs_t0_t15,no named place,1742,0.07601,0.01513,0.12897,-0.00914,-0.04846,0.03633,0.05951,0.04973,0.06862
+batch:retrained:usgs_t0_t15,magnitude:retrained,no named place,1742,0.05583,0.00258,0.11133,0.06869,-0.00307,0.15028,-0.01923,-0.02637,-0.01094
+online:test-then-train:usgs_t0_t15,magnitude:retrained,no named place,1742,0.13184,0.05012,0.20152,0.05955,-0.00187,0.15405,0.04028,0.02837,0.05301
+batch:retrained:usgs_t0_t15,location:retrained,no named place,1742,-0.26339,-0.33883,-0.17921,-0.10079,-0.23185,0.02581,0.17786,0.16529,0.19046
+online:test-then-train:usgs_t0_t15,location:retrained,no named place,1742,-0.18738,-0.25654,-0.11584,-0.10993,-0.2171,0.01109,0.23737,0.22207,0.25471
+batch:retrained:usgs_t0_t15,logistic:retrained:usgs_t0_t15,no named place,1742,-0.26881,-0.33614,-0.19788,-0.14089,-0.21454,-0.07672,0.19041,0.17935,0.20148
+online:test-then-train:usgs_t0_t15,logistic:retrained:usgs_t0_t15,no named place,1742,-0.1928,-0.25494,-0.12986,-0.15003,-0.21906,-0.0769,0.24991,0.23475,0.26569
+logistic:retrained:usgs,location:retrained,no named place,1742,-0.00264,-0.01331,0.00926,-0.01589,-0.05123,0.02069,-0.01663,-0.01925,-0.01347
+logistic_full:retrained:usgs_t0_t15,logistic_full:retrained:usgs,no named place,1742,0.0077,-0.00417,0.02055,0.05112,-0.01079,0.11729,-0.00069,-0.00544,0.00442
+logistic_full:retrained:usgs,logistic:retrained:usgs,no named place,1742,-0.0204,-0.02991,-0.01056,-0.02499,-0.04733,-0.00737,-0.02366,-0.03163,-0.01563
+batch:retrained:usgs_t0,batch:retrained:usgs,independent,4504,0.00175,-0.01256,0.01538,-0.01098,-0.0223,0.00118,0.00195,0.0004,0.00349
+batch:retrained:usgs_t0_t15,batch:retrained:usgs_t0,independent,4504,0.03724,0.02668,0.04776,0.07694,0.06503,0.08716,-0.01087,-0.01314,-0.00858
+batch:retrained:usgs_t0_t15,batch:retrained:usgs,independent,4504,0.03898,0.02571,0.05195,0.06596,0.05221,0.07812,-0.00891,-0.01081,-0.00681
+batch:retrained:usgs_t0_t15,batch:retrained:all_posts,independent,4504,-0.1823,-0.20128,-0.1617,-0.12337,-0.14009,-0.10661,0.03299,0.02794,0.03856
+online:test-then-train:usgs_t0,online:test-then-train:usgs,independent,4504,-0.00615,-0.01681,0.00522,-0.01066,-0.02272,0.00215,-0.00132,-0.00389,0.00116
+online:test-then-train:usgs_t0_t15,online:test-then-train:usgs_t0,independent,4504,0.0427,0.02714,0.05877,0.07689,0.06234,0.09122,-0.01062,-0.0139,-0.00766
+online:test-then-train:usgs_t0_t15,online:test-then-train:usgs,independent,4504,0.03655,0.0206,0.05308,0.06622,0.04815,0.08325,-0.01194,-0.01581,-0.00833
+online:test-then-train:usgs_t0_t15,online:test-then-train:all_posts,independent,4504,-0.1802,-0.19828,-0.16335,-0.11753,-0.13514,-0.10033,0.03892,0.03326,0.04439
+logistic:retrained:usgs_t0,logistic:retrained:usgs,independent,4504,-0.00046,-0.00204,0.00112,-7e-05,-0.00164,0.0014,-0.00079,-0.00177,0.00017
+logistic:retrained:usgs_t0_t15,logistic:retrained:usgs_t0,independent,4504,0.0062,0.00383,0.0084,0.00865,0.00453,0.01256,-0.00229,-0.00342,-0.00099
+logistic:retrained:usgs_t0_t15,logistic:retrained:usgs,independent,4504,0.00574,0.00306,0.00832,0.00858,0.00403,0.01274,-0.00308,-0.00437,-0.00172
+logistic:retrained:usgs_t0_t15,logistic:retrained:all_posts,independent,4504,-0.00894,-0.01418,-0.00411,-0.00845,-0.01293,-0.00421,0.00441,0.00191,0.00688
+batch:retrained:usgs_t0_t15,batch:frozen:usgs_t0_t15,independent,4504,-0.01775,-0.02822,-0.00559,-0.01098,-0.0174,-0.00408,-0.00086,-0.00256,0.00072
+online:test-then-train:usgs_t0_t15,batch:retrained:usgs_t0_t15,independent,4504,-0.01347,-0.03161,0.005,-0.01334,-0.02509,-4e-05,0.00964,0.00629,0.01275
+batch:retrained:usgs_t0_t15,magnitude:retrained,independent,4504,0.03899,0.02572,0.05195,0.06597,0.05224,0.07813,-0.00891,-0.01081,-0.00681
+online:test-then-train:usgs_t0_t15,magnitude:retrained,independent,4504,0.02551,0.00505,0.04546,0.05262,0.03364,0.07033,0.00073,-0.00264,0.00411
+batch:retrained:usgs_t0_t15,location:retrained,independent,4504,-0.26698,-0.28403,-0.24904,-0.1724,-0.19141,-0.15361,0.07775,0.07246,0.08281
+online:test-then-train:usgs_t0_t15,location:retrained,independent,4504,-0.28046,-0.29916,-0.26379,-0.18574,-0.20567,-0.16612,0.08739,0.0815,0.09337
+batch:retrained:usgs_t0_t15,logistic:retrained:usgs_t0_t15,independent,4504,-0.28105,-0.2976,-0.26502,-0.19223,-0.20907,-0.17684,0.0848,0.07927,0.08996
+online:test-then-train:usgs_t0_t15,logistic:retrained:usgs_t0_t15,independent,4504,-0.29453,-0.31167,-0.27801,-0.20558,-0.2236,-0.1877,0.09444,0.08784,0.10077
+logistic:retrained:usgs,location:retrained,independent,4504,0.00833,0.00471,0.01149,0.01125,0.00704,0.01534,-0.00397,-0.00568,-0.00218
+logistic_full:retrained:usgs_t0_t15,logistic_full:retrained:usgs,independent,4504,0.00214,-5e-05,0.00409,0.00294,0.00041,0.00537,-0.00133,-0.00244,-0.00017
+logistic_full:retrained:usgs,logistic:retrained:usgs,independent,4504,0.04686,0.04062,0.05323,0.04711,0.0392,0.05524,-0.02783,-0.03105,-0.02471
+batch:retrained:usgs_t0,batch:retrained:usgs,aftershock,3664,0.11042,0.04001,0.1751,0.05703,0.02241,0.07441,-0.0356,-0.05645,-0.01843
+batch:retrained:usgs_t0_t15,batch:retrained:usgs_t0,aftershock,3664,0.05156,0.03289,0.07192,0.0257,0.01586,0.04805,-0.01908,-0.02697,-0.00948
+batch:retrained:usgs_t0_t15,batch:retrained:usgs,aftershock,3664,0.16197,0.0932,0.22251,0.08273,0.05946,0.09745,-0.05468,-0.08145,-0.02862
+batch:retrained:usgs_t0_t15,batch:retrained:all_posts,aftershock,3664,-0.05868,-0.09174,-0.03032,-0.01291,-0.02678,-0.0038,0.02172,0.0147,0.02939
+online:test-then-train:usgs_t0,online:test-then-train:usgs,aftershock,3664,0.06674,-0.01161,0.14748,0.0382,-0.00528,0.06569,-0.01043,-0.03151,0.00623
+online:test-then-train:usgs_t0_t15,online:test-then-train:usgs_t0,aftershock,3664,0.05497,0.02128,0.09524,0.02285,0.01146,0.05076,-0.00878,-0.01603,-0.00228
+online:test-then-train:usgs_t0_t15,online:test-then-train:usgs,aftershock,3664,0.12171,0.0394,0.19865,0.06105,0.02449,0.08587,-0.01921,-0.03934,-0.001
+online:test-then-train:usgs_t0_t15,online:test-then-train:all_posts,aftershock,3664,-0.04487,-0.09131,0.00545,-0.01031,-0.02454,0.00431,-0.00054,-0.02802,0.01677
+logistic:retrained:usgs_t0,logistic:retrained:usgs,aftershock,3664,0.01812,0.00329,0.03543,0.00482,8e-05,0.00905,-0.02767,-0.0513,-0.00957
+logistic:retrained:usgs_t0_t15,logistic:retrained:usgs_t0,aftershock,3664,0.04593,0.01264,0.07862,0.02073,0.00802,0.03009,-0.03716,-0.06405,-0.01228
+logistic:retrained:usgs_t0_t15,logistic:retrained:usgs,aftershock,3664,0.06405,0.01704,0.11317,0.02554,0.00905,0.03806,-0.06483,-0.11489,-0.02178
+logistic:retrained:usgs_t0_t15,logistic:retrained:all_posts,aftershock,3664,0.01534,-0.00046,0.02979,0.00988,0.00216,0.01658,-0.00249,-0.01203,0.00715
+batch:retrained:usgs_t0_t15,batch:frozen:usgs_t0_t15,aftershock,3664,-0.00257,-0.01816,0.01227,-0.00068,-0.00475,0.00351,-0.01293,-0.01706,-0.00882
+online:test-then-train:usgs_t0_t15,batch:retrained:usgs_t0_t15,aftershock,3664,-0.00621,-0.03078,0.021,-0.0033,-0.00992,0.0046,-0.0097,-0.01695,-0.00382
+batch:retrained:usgs_t0_t15,magnitude:retrained,aftershock,3664,0.16197,0.0932,0.22251,0.08273,0.05946,0.09745,-0.05468,-0.08145,-0.02863
+online:test-then-train:usgs_t0_t15,magnitude:retrained,aftershock,3664,0.15576,0.09062,0.22056,0.07943,0.0555,0.09649,-0.06438,-0.08809,-0.04261
+batch:retrained:usgs_t0_t15,location:retrained,aftershock,3664,-0.09238,-0.19695,-0.00326,-0.01151,-0.06091,0.01295,-0.00161,-0.05671,0.0526
+online:test-then-train:usgs_t0_t15,location:retrained,aftershock,3664,-0.09859,-0.19113,-0.00947,-0.01482,-0.06006,0.01088,-0.01131,-0.06354,0.03817
+batch:retrained:usgs_t0_t15,logistic:retrained:usgs_t0_t15,aftershock,3664,-0.16178,-0.2235,-0.11617,-0.03993,-0.07579,-0.02194,0.04935,0.03331,0.0696
+online:test-then-train:usgs_t0_t15,logistic:retrained:usgs_t0_t15,aftershock,3664,-0.16799,-0.22003,-0.12512,-0.04323,-0.07661,-0.0247,0.03965,0.02555,0.05602
+logistic:retrained:usgs,location:retrained,aftershock,3664,0.00535,0.00162,0.00922,0.00287,4e-05,0.00546,0.01387,0.00627,0.02132
+logistic_full:retrained:usgs_t0_t15,logistic_full:retrained:usgs,aftershock,3664,0.04362,0.01093,0.07756,0.01861,0.00715,0.02787,-0.05806,-0.10072,-0.02101
+logistic_full:retrained:usgs,logistic:retrained:usgs,aftershock,3664,0.05286,0.03836,0.06717,0.0159,0.0103,0.02189,-0.02414,-0.03227,-0.01599
