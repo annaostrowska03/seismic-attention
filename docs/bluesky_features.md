@@ -1,7 +1,7 @@
 # Bluesky features per earthquake
 
 One row per earthquake of the study period (2024–2025, M4.5+, 14,956 earthquakes): how Bluesky reacted
-before T0 and in the first 15 minutes after it. The table is the Bluesky input of the batch model (#19)
+before T0 and in the first 15 minutes after it. The table is the Bluesky input of the batch model (Anna)
 and of the replay. The same Spark function computes it in batch and in the stream.
 
 Code: [src/seismic_attention/bsky_features/](../src/seismic_attention/bsky_features/), job

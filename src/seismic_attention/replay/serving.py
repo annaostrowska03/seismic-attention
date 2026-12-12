@@ -7,7 +7,7 @@ pipeline can be measured (``latency_sim_min``, ``latency_real_s``).
 
 Now:   ParquetSink -> HDFS /serving/replay/predictions (Hive table seismic.replay_predictions) and
        JsonlSink   -> data/processed/replay/out/predictions.jsonl (quick checks, tests)
-Later: a Cassandra sink with the same ``write(rows)`` (Norbert, #23; planned table in docs/replay.md).
+Later: a Cassandra sink with the same ``write(rows)`` (Norbert; planned table in docs/replay.md).
 """
 import json
 from datetime import date, datetime
@@ -61,7 +61,7 @@ class ParquetSink:
 
 
 class CassandraSink:
-    """Planned for the serving layer in Cassandra (Norbert, #23): same ``write(rows)``; table
+    """Planned for the serving layer in Cassandra (Norbert): same ``write(rows)``; table
     ``predictions`` with partition key ``day`` (of t0) and clustering columns ``t0, id``."""
 
     def write(self, rows: Iterable[Mapping]) -> None:

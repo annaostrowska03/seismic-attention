@@ -1,6 +1,6 @@
 """How the replay runs the media-coverage models (docs/replay.md, section 4), metrics and test-then-train.
 
-The models are in seismic_attention.model: batch_model.py (Anna, #19) and online_model.py (Norbert, #20);
+The models are in seismic_attention.model: batch_model.py (Anna) and online_model.py (Norbert);
 what they get and return is in model/contract.py. This module only runs them:
     batch:  train_batch() in the batch layer (Spark ML trains on the cluster, LightGBM on the driver),
             predict_batch() in the speed layer, for the earthquakes due in a micro-batch
