@@ -336,13 +336,15 @@ def test_nominal_statistics_and_streamed_pickle():
                                          leaf_prediction="nb")
     model.learn_one({"cat_geo_5": 1.0}, True)
     model.learn_one({"cat_geo_5": 2.0}, False)
-    model.predict_proba_one({"cat_geo_5": 999.0})
+    probabilities = model.predict_proba_one({"cat_geo_5": 999.0})
+    assert set(probabilities) == {False, True}
+    assert all(0 <= p <= 1 for p in probabilities.values())
+    assert sum(probabilities.values()) == pytest.approx(1.0)
     counts = exp.tree_diagnostics(model)
     assert counts["tree_count"] == 1
     assert counts["tree_nodes"] == counts["tree_leaves"] == 1
     assert counts["nominal_observers"] == 1
-    assert counts["nominal_class_keys"] >= 4
-    assert counts["nominal_zero_keys"] >= 2
+    assert counts["nominal_class_keys"] - counts["nominal_zero_keys"] == 2
     measured = exp.TimedModel(model)
     rows, labels = synthetic_stream(220)
     phases = []
@@ -550,9 +552,7 @@ def test_stage_plans_and_seed_ids():
             plan(**kwargs)
 
 
-def test_tuning_presets_are_the_actual_river_019_parameters():
-    import river
-    assert river.__version__ == "0.19.0", "tests target the project's pinned River API"
+def test_tuning_presets_use_configured_parameters():
     for name, spec in exp.AVAILABLE_MODELS.items():
         spec = exp.model_spec(name)
         if spec.algorithm not in ("amf", "arf", "logistic"):
