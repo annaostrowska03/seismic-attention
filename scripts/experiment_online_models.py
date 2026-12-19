@@ -61,6 +61,9 @@ class FeatureConfig:
     bluesky_place_count: bool = True  # optional indirect-place ablation
     physical_weight: Optional[float] = None  # fixed relative to latitude amplitude
     physical_reference: float = 1.0  # 90 degrees (raw) or 1 (scaled)
+    selected_bluesky: Tuple[str, ...] = ()
+    bluesky_weight: float = 0.25
+    bluesky_residual: bool = False
 
 
 F1_GROUPS = {
@@ -158,6 +161,26 @@ for _base, _reference in (("geo-coords", 90.0), ("geo-coords-scaled", 1.0)):
                                               physical_reference=_reference)
             AMF_PHYSICAL_SCALES.append(_name)
 AMF_PHYSICAL_SCALES = tuple(AMF_PHYSICAL_SCALES)
+# MS3 incremental-value study: five fixed variants, each run on filtered and
+# all_posts (10 additional configurations total). No parameters fitted on 2025.
+BS_BASE = "geo-coords-mag-w0.25"
+BS_PLACE = ("t15_posts_place",)
+BS_ACTIVITY = ("t15_posts", "t15_authors", "t15_lift")
+BS_COMBINED = BS_PLACE + BS_ACTIVITY
+BS_VARIANTS = ("bs-place-w0.25", "bs-activity-w0.25", "bs-combined-w0.1",
+               "bs-combined-w0.5", "bs-residual")
+for _name, _columns, _weight, _residual in (
+    (BS_VARIANTS[0], BS_PLACE, 0.25, False),
+    (BS_VARIANTS[1], BS_ACTIVITY, 0.25, False),
+    (BS_VARIANTS[2], BS_COMBINED, 0.1, False),
+    (BS_VARIANTS[3], BS_COMBINED, 0.5, False),
+    (BS_VARIANTS[4], BS_COMBINED, 0.25, True),
+):
+    FEATURE_CONFIGS[_name] = replace(FEATURE_CONFIGS[BS_BASE],
+                                     selected_bluesky=_columns, bluesky_weight=_weight,
+                                     bluesky_residual=_residual)
+BS_FEATURES = (BS_BASE,) + BS_VARIANTS
+
 SGD_REPRESENTATIONS = ("geo-grid", "F1-grid-no-place", "F1-grid")
 ARF_REPRESENTATIONS = ("F4-no-place", "F4")
 
@@ -321,15 +344,44 @@ def add_hour(x, row, name):
     x[BIN + name + "_missing"] = float(hour is None)
 
 
+def f0_features(row: Mapping) -> Dict[str, float]:
+    """row: one earthquake, the columns of contract.INPUT_COLUMNS (values may be None).
+    returns: the dict the model learns from and predicts on (numbers; River takes dicts)."""
+    # Frozen original placeholder: magnitude and 5 log-scaled Bluesky counts.
+    def log_count(column):
+        value = row.get(column)
+        return math.log1p(max(float(value), 0.0)) if value is not None else 0.0
+
+    return {
+        "mag": float(row["mag"]),
+        "log_posts": log_count("t15_posts"),
+        "log_lift": log_count("t15_lift"),  # NULL lift (no human posts in the 24 h before) -> 0
+        "log_place": log_count("t15_posts_place"),
+        "log_before": log_count("t0_posts_60m"),
+        "concurrent": float(min(row.get("t15_concurrent_quakes") or 0, 10)),
+    }
+
+
+def create_f0_model():
+    """A new River classifier or pipeline, not trained yet: predict_proba_one(x) -> {False: p0, True: p1},
+    learn_one(x, y) with y = True/False. The time limits are in contract.py."""
+    from river import compose, linear_model, optim, preprocessing
+
+    # Frozen original pipeline; do not delegate to the production model.
+    return compose.Pipeline(preprocessing.StandardScaler(),
+                            linear_model.LogisticRegression(optimizer=optim.SGD(0.05)))
+
+
+
 def features(row: Mapping, config: FeatureConfig) -> Dict[str, float]:
     """Pure feature mapping using only contract.INPUT_COLUMNS.
 
     num_* = continuous (online standardization).
     bin_* = binary / sparse one-hot (never standardized).
-    F0 delegates directly to the production placeholder.
+    F0 preserves the original placeholder independently of production.
     """
     if config.stage == 0:
-        return online_model.features(row)
+        return f0_features(row)
 
     x = {}
     # F1: physical inputs, distance and missingness; no Bluesky and no location
@@ -429,6 +481,18 @@ def features(row: Mapping, config: FeatureConfig) -> Dict[str, float]:
         x[BIN + "window_complete"] = float(complete is not None and bool(complete))
         x[BIN + "window_complete_missing"] = float(complete is None)
 
+    # Study-only fixed bounded log transform. Reference amplitudes are domain
+    # constants, not quantiles estimated on the validation or test period.
+    # Place/lift use a cap of 100; broad counts/authors a cap of 1000.
+    # Direct AMF receives geography-relative amplitude 90 * weight; residual
+    # SGD receives [0,1] inputs. Missing flags stay 0/1.
+    for name in config.selected_bluesky:
+        value = number(row.get(name), 0)
+        cap = 100.0 if name in ("t15_posts_place", "t15_lift") else 1000.0
+        unit = 0.0 if value is None else math.log1p(min(value, cap)) / math.log1p(cap)
+        x["bs_" + name] = unit if config.bluesky_residual else unit * (90.0 * config.bluesky_weight)
+        x["bs_" + name + "_missing"] = float(value is None)
+
     # Official features() must return a NON-EMPTY numeric dict. For sparse
     # grid-only inputs with unknown coordinates preserve the old zero vector
     # (intercept-only for SGD), not an additional predictive missing category.
@@ -472,6 +536,8 @@ def model_features(row, config, encoding="sparse"):
     from the first row). No fitting or labels are used by these mappings.
     """
     x = features(row, config)
+    if config.bluesky_residual:
+        x = CorrectionFeatures(x)
     if encoding == "sparse":
         return x
     if encoding == "fixed":
@@ -500,6 +566,60 @@ def model_features(row, config, encoding="sparse"):
 
 
 # ---------------------------------------------------------------- models
+class CorrectionFeatures(dict):
+    """Prediction-time offset lives on the event, not in the feature keys/model.
+
+    The official prequential replay passes the same mapping at T+15 and the
+    delayed label event. Unlabelled events never grow a model-side cache.
+    """
+
+
+class AMFLogisticCorrection:
+    """Fixed AMF log-odds offset + online logistic SGD on Bluesky only."""
+
+    def __init__(self, base, learning_rate=0.05, l2=0.001):
+        self.base = base
+        self.learning_rate = learning_rate
+        self.l2 = l2
+        self.weights = {}
+
+    @staticmethod
+    def split(x):
+        return ({k: v for k, v in x.items() if not k.startswith("bs_")},
+                {k: v for k, v in x.items() if k.startswith("bs_")})
+
+    def base_logit(self, geo):
+        p = contract.p_covered(self.base.predict_proba_one(geo))
+        p = min(max(p, 1e-12), 1.0 - 1e-12)
+        return math.log(p / (1.0 - p))
+
+    def probability(self, offset, social):
+        z = offset + sum(self.weights.get(k, 0.0) * v for k, v in social.items())
+        return 1.0 / (1.0 + math.exp(-max(-700.0, min(700.0, z))))
+
+    def predict_proba_one(self, x):
+        geo, social = self.split(x)
+        offset = self.base_logit(geo)
+        x.issued_logit = offset
+        p = self.probability(offset, social)
+        return {False: 1.0 - p, True: p}
+
+    def learn_one(self, x, y):
+        geo, social = self.split(x)
+        # For ordinary direct warm-start calls without a preceding prediction,
+        # use the pre-update base forecast. Official delayed replay always
+        # carries the original prediction-time offset on CorrectionFeatures.
+        offset = getattr(x, "issued_logit", None)
+        if offset is None:
+            offset = self.base_logit(geo)
+        error = self.probability(offset, social) - float(y)
+        for k, v in social.items():
+            w = self.weights.get(k, 0.0)
+            self.weights[k] = w - self.learning_rate * (error * v + self.l2 * w)
+        self.base.learn_one(geo, bool(y))
+        return self
+
+
 class SelectivelyScaledLogistic:
     """Scale only num_* inputs. Keep binary flags and sparse one-hot unchanged.
 
@@ -544,6 +664,8 @@ class SelectivelyScaledLogistic:
 if __name__ == '__main__':
     sys.modules['experiment_online_models'] = sys.modules[__name__]
     SelectivelyScaledLogistic.__module__ = 'experiment_online_models'
+    AMFLogisticCorrection.__module__ = 'experiment_online_models'
+    CorrectionFeatures.__module__ = 'experiment_online_models'
 
 
 def create_candidate(model_name, feature_config):
@@ -555,7 +677,7 @@ def create_candidate(model_name, feature_config):
     if feature_config.stage == 0:
         if model_name != "sgd":
             raise ValueError("F0 is the exact original SGD placeholder only")
-        return online_model.create_model()
+        return create_f0_model()
     if spec.algorithm == "logistic":
         return SelectivelyScaledLogistic(**params)
     nominal = [f"cat_geo_{degree}" for degree in feature_config.grids]
@@ -568,7 +690,8 @@ def create_candidate(model_name, feature_config):
     if spec.algorithm == "arf":
         return forest.ARFClassifier(nominal_attributes=nominal, **params)
     if spec.algorithm == "amf":
-        return forest.AMFClassifier(**params)
+        base = forest.AMFClassifier(**params)
+        return AMFLogisticCorrection(base) if feature_config.bluesky_residual else base
     if spec.algorithm == "srp":
         base_model = tree.HoeffdingTreeClassifier(
             grace_period=100, max_depth=12, nominal_attributes=nominal)
@@ -925,8 +1048,11 @@ def experiment_plan(args):
                        "amf-bluesky-no-place-count": AMF_BLUESKY_NO_PLACE_COUNT,
                        "amf-physical": AMF_PHYSICAL,
                        "amf-physical-scales": AMF_PHYSICAL_SCALES,
+                       "bluesky-ms3": BS_FEATURES,
                        "arf-representations": ARF_REPRESENTATIONS,
                        "sgd-representations": SGD_REPRESENTATIONS})
+    if any(f in BS_VARIANTS for f in fs) and any(m != "amf-n10" for m in models):
+        raise ValueError("MS3 Bluesky variants require the fixed amf-n10 model")
     if "F0" in fs and any(m != "sgd" for m in models):
         raise ValueError("F0 can only be used with sgd (exact placeholder)")
     return [(f"{m}:{f}", m, f) for m in models for f in fs]
@@ -1540,6 +1666,269 @@ def run_contract_benchmarks(args, destination, manifest_path, previous, plan, pa
     return 0
 
 
+def verify_production(rows):
+    """Exact feature and prediction parity with the selected 2024 experiment."""
+    model_name = "amf-n10"
+    feature_name = "bs-residual"
+    config = FEATURE_CONFIGS[feature_name]
+    feature_fn = partial(model_features, config=config, encoding=model_spec(model_name).encoding)
+    if not rows or any(not HISTORY_START <= r["t0"] < VALID_END for r in rows):
+        raise ValueError("Production verification requires nonempty 2024 history")
+    labels = validation_labels(rows)
+    if set(labels.values()) != {0, 1}:
+        raise ValueError("Validation must contain both classes")
+    for row in rows:
+        if list(online_model.features(row).items()) != list(feature_fn(row).items()):
+            raise AssertionError(f"Production features differ for {row[contract.KEY]}")
+    expected, _ = ev.online(rows, lambda: create_candidate(model_name, config), feature_fn,
+                            start=VALID_START, end=VALID_END)
+    actual, _ = ev.online(rows, online_model.create_model, online_model.features,
+                          start=VALID_START, end=VALID_END)
+    if actual != expected or len(actual) != len(labels):
+        raise AssertionError("Production predictions differ from the selected experiment")
+    return actual
+
+
+def run_production_verification():
+    # Read only; preserve all historical predictions, manifests and reports.
+    with tempfile.TemporaryDirectory(prefix="online-production-verification-") as directory:
+        loaded = Path(directory) / "table.pkl"
+        loader = run_child(worker_command("--worker-full-table", loaded))
+        if loader["worker_exit_code"] != 0 or not loaded.exists():
+            raise RuntimeError(f"Data loader failed: {loader}")
+        with loaded.open("rb") as file:
+            table = pickle.load(file)
+    rows, late = prepare_rows(table, ev.MAIN)
+    points = verify_production(rows)
+    labels = validation_labels(rows)
+    name = "amf-n10:bs-residual"
+    previous = checkpoint_path(OUT / "ms3-bluesky-filtered-2024", name)
+    if previous.exists():
+        saved = read_json(previous)
+        if saved["result"]["status"] != "ok" or saved["predictions"] != prediction_records(name, points, labels):
+            raise AssertionError("Production predictions differ from the saved 2024 checkpoint")
+        print("Saved 2024 checkpoint: exact prediction match", flush=True)
+    else:
+        print("Saved 2024 checkpoint not found; compared against a fresh experimental rerun.", flush=True)
+    print(f"Production parity 2024 OK: {len(rows)} history rows, {len(points)} scored, "
+          f"{late} labels hidden at cutoff", flush=True)
+
+    # Check against the frozen final result, not a new experiment/selection.
+    final = OUT / "ms3-bluesky-final-2025"
+    saved_path = final / "filtered_predictions.json"
+    if saved_path.exists():
+        if read_json(final / "selection.json")["winner"] != "bs-residual":
+            raise ValueError("Frozen 2025 result is not bs-residual")
+        population = ev.population([r for r in table if HISTORY_START <= r["t0"] < ev.TEST_END],
+                                   "independent")
+        final_rows = [ev.scenario_row(r, ev.MAIN) for r in population]
+        labels = {r[contract.KEY]: r[contract.LABEL] for r in final_rows
+                  if ev.TEST_START <= r["t0"] < ev.TEST_END and r[contract.LABEL] is not None}
+        points, info = final_bluesky_series(final_rows, "bs-residual", production=True)
+        if read_json(saved_path) != prediction_records("filtered", points, labels):
+            raise AssertionError("Production predictions differ from the saved 2025 filtered series")
+        print(f"Saved 2025 filtered series: exact prediction match ({len(points)} scored; {info})", flush=True)
+    else:
+        print("Saved 2025 filtered series not found; 2025 parity not checked.", flush=True)
+    return 0
+
+
+def bluesky_selection(filtered, raw):
+    """Choose one representation for BOTH scenarios, only from matched 2024 runs.
+
+    Mean of the two validation ROC AUCs is primary, mean Brier breaks ties.
+    Paired all_posts vs filtered must use exactly the same configuration.
+    """
+    import river
+
+    payloads = []
+    for path, scenario in ((filtered, ev.MAIN), (raw, "all_posts")):
+        manifest = read_json(path / "manifest.json")
+        settings = manifest["settings"]
+        expected_names = ["amf-n10:" + f for f in BS_FEATURES]
+        if (settings.get("scenario") != scenario or settings.get("smoke")
+                or settings.get("quakes") != "independent"
+                or settings.get("validation_start") != VALID_START.isoformat()
+                or settings.get("validation_end_exclusive") != VALID_END.isoformat()
+                or settings.get("source_sha256") != source_fingerprint()
+                or settings.get("river") != river.__version__
+                or [p[0] for p in manifest["plan"]] != expected_names):
+            raise ValueError(f"{path}: expected complete matching 2024 MS3 run ({scenario})")
+        checkpoints = {f: read_json(checkpoint_path(path, "amf-n10:" + f)) for f in BS_FEATURES}
+        for f, payload in checkpoints.items():
+            declared = settings["configs"]["amf-n10:" + f]
+            if (declared["model"] != json.loads(json.dumps(asdict(model_spec("amf-n10"))))
+                    or declared["features"] != json.loads(json.dumps(asdict(FEATURE_CONFIGS[f])))):
+                raise ValueError(f"{path}: changed configuration {f}")
+            if payload["result"]["status"] == "ok" and not payload["predictions"]:
+                raise ValueError(f"{path}: missing predictions for {f}")
+        payloads.append((settings, checkpoints))
+
+    a, b = (entry[1] for entry in payloads)
+    if a[BS_BASE]["result"]["status"] != "ok" or b[BS_BASE]["result"]["status"] != "ok":
+        raise ValueError("Both validation baselines must succeed")
+    if a[BS_BASE]["predictions"] != b[BS_BASE]["predictions"]:
+        raise ValueError("Filtered and all_posts geographic baseline predictions differ")
+    base_keys = [(r[1], r[2], r[4]) for r in a[BS_BASE]["predictions"]]
+    if len(base_keys) != len(set(r[0] for r in base_keys)):
+        raise ValueError("Duplicate baseline prediction IDs")
+    ranked = []
+    for f in BS_VARIANTS:
+        pair = [a[f], b[f]]
+        if any(p["result"]["status"] != "ok" for p in pair):
+            continue
+        if any([(r[1], r[2], r[4]) for r in q["predictions"]] != base_keys for q in pair):
+            raise ValueError(f"Unmatched validation observations for {f}")
+        scores = [p["result"] for p in pair]
+        ranked.append({
+            "feature": f,
+            "mean_roc_auc": sum(r["roc_auc"] for r in scores) / 2,
+            "mean_brier": sum(r["brier"] for r in scores) / 2,
+            "filtered": {m: scores[0][m] for m in METRICS},
+            "all_posts": {m: scores[1][m] for m in METRICS},
+        })
+    if not ranked:
+        raise ValueError("No successful matched Bluesky variant")
+    ranked.sort(key=lambda r: (-r["mean_roc_auc"], r["mean_brier"], BS_VARIANTS.index(r["feature"])))
+    return ranked, [entry[0] for entry in payloads]
+
+
+def full_table_worker(path):
+    from spark_eval_models import load_rows, session
+
+    spark = session("online-bluesky-final", 4)
+    try:
+        table = load_rows(spark)
+    finally:
+        spark.stop()
+    with open(path, "wb") as file:
+        pickle.dump(table, file, protocol=4)
+
+
+def final_bluesky_series(rows, feature, production=False):
+    """Official 2025 prediction window and delayed replay; no batch model."""
+    config = FEATURE_CONFIGS[feature]
+    if production:
+        factory, feature_fn = online_model.create_model, online_model.features
+        reference = partial(model_features, config=config, encoding="ordered")
+        if any(list(feature_fn(r).items()) != list(reference(r).items()) for r in rows):
+            raise AssertionError("Production features differ from the selected experiment")
+    else:
+        factory = lambda: create_candidate("amf-n10", config)
+        feature_fn = partial(model_features, config=config, encoding="ordered")
+    points, info = ev.online(rows, factory, feature_fn, start=ev.TEST_START, end=ev.TEST_END)
+    expected = {r[contract.KEY] for r in rows
+                if ev.TEST_START <= r["t0"] < ev.TEST_END and r[contract.LABEL] is not None}
+    if (len(points) != len(expected) or {p.id for p in points} != expected
+            or info["predicted"] != len(rows)
+            or info["learned"] != sum(r[contract.LABEL] is not None for r in rows)
+            or any(not math.isfinite(p.p) or not 0 <= p.p <= 1 for p in points)):
+        raise AssertionError("Final evaluation violated prediction/learning contract")
+    return points, info
+
+
+def paired_bluesky_report(predictions, labels, resamples=1000):
+    """Same day-bootstrap draws for all series; strict matching, all four metrics."""
+    import numpy as np
+
+    if resamples < 1:
+        raise ValueError("resamples must be positive")
+    baseline = predictions["baseline"]
+    ids = [p.id for p in baseline]
+    if not ids or len(ids) != len(set(ids)) or set(ids) != set(labels):
+        raise ValueError("Invalid baseline ID coverage")
+    keys = [(p.id, p.t0) for p in baseline]
+    if any([(p.id, p.t0) for p in points] != keys for points in predictions.values()):
+        raise ValueError("Final series must have exactly the same ordered observations")
+    y = np.asarray([labels[qid] for qid in ids], float)
+    if set(y) != {0, 1}:
+        raise ValueError("Final evaluation requires both classes")
+    series = {name: np.asarray([p.p for p in points], float) for name, points in predictions.items()}
+    days = [p.t0.date() for p in baseline]
+    draws = ev.bootstrap(series, y, days, resamples=resamples, seed=ev.SEED)
+    scores = {name: ev.metrics(p, y) for name, p in series.items()}
+    for name in series:
+        for metric in METRICS:
+            scores[name][metric + "_ci"] = ev.interval(draws[name][metric])
+    comparisons = []
+    for a, b in (("filtered", "baseline"), ("all_posts", "baseline"), ("filtered", "all_posts")):
+        entry = {"a": a, "b": b}
+        for metric in METRICS:
+            entry[metric] = scores[a][metric] - scores[b][metric]
+            entry[metric + "_ci"] = ev.interval(draws[a][metric] - draws[b][metric])
+        comparisons.append(entry)
+    return {"n": len(ids), "scores": scores, "comparisons": comparisons,
+            "bootstrap": {"resamples": resamples, "seed": ev.SEED, "unit": "UTC day"}}
+
+
+def run_bluesky_final(args):
+    """Freeze the winner before reading 2025; keep outputs separate."""
+    filtered, raw = (OUT / name for name in args.bluesky_final)
+    run_id = args.run_id or new_run_id()
+    if any(not name or not name[0].isalnum() or any(
+            not (c.isalnum() or c in "-_.") for c in name)
+            for name in (*args.bluesky_final, run_id)):
+        raise ValueError("Use simple run IDs")
+    ranked, settings = bluesky_selection(filtered, raw)
+    winner = ranked[0]["feature"]
+    destination = OUT / run_id
+    destination.mkdir(parents=True, exist_ok=False)
+    selection = {
+        "selection_rule": "2024 mean ROC AUC across scenarios; tie mean Brier; then registry order",
+        "validation_runs": args.bluesky_final,
+        "winner": winner, "ranking": ranked,
+        "excluded": [f for f in BS_VARIANTS if f not in {r["feature"] for r in ranked}],
+        "source_sha256": source_fingerprint(),
+        "baseline": BS_BASE,
+        "model": asdict(model_spec("amf-n10")),
+        "config": asdict(FEATURE_CONFIGS[winner]),
+        "test_period": [ev.TEST_START.isoformat(), ev.TEST_END.isoformat()],
+    }
+    write_json(destination / "selection.json", selection)
+    print(f"Frozen from 2024: {winner}; final 2025 output: {destination}", flush=True)
+
+    with tempfile.TemporaryDirectory(prefix="online-bluesky-final-") as directory:
+        loaded = Path(directory) / "table.pkl"
+        loader = run_child(worker_command("--worker-full-table", loaded))
+        if loader["worker_exit_code"] != 0 or not loaded.exists():
+            raise RuntimeError(f"Data loader failed: {loader}")
+        with loaded.open("rb") as file:
+            table = pickle.load(file)
+    for scenario, st in zip((ev.MAIN, "all_posts"), settings):
+        prepared, _ = prepare_rows(table, scenario)
+        if rows_fingerprint(prepared) != st["rows_sha256"]:
+            raise ValueError("2024 model table changed since selection")
+    population = ev.population([r for r in table if HISTORY_START <= r["t0"] < ev.TEST_END], "independent")
+    labels = {r[contract.KEY]: r[contract.LABEL] for r in population
+              if ev.TEST_START <= r["t0"] < ev.TEST_END and r[contract.LABEL] is not None}
+    if len({r[contract.KEY] for r in population}) != len(population):
+        raise ValueError("Duplicate earthquake IDs")
+    predictions, timings = {}, {}
+    for name, feature, scenario in (("baseline", BS_BASE, ev.MAIN),
+                                    ("filtered", winner, ev.MAIN),
+                                    ("all_posts", winner, "all_posts")):
+        rows = [ev.scenario_row(r, scenario) for r in population]
+        predictions[name], timings[name] = final_bluesky_series(rows, feature)
+        write_json(destination / (name + "_predictions.json"), prediction_records(name, predictions[name], labels))
+        gc.collect()
+        print(f"{name}: {len(predictions[name])} scored, {timings[name]}", flush=True)
+    report = paired_bluesky_report(predictions, labels, 1000)
+    report["selection"] = selection
+    report["timings"] = timings
+    write_json(destination / "paired_bootstrap.json", report)
+    with atomic_path(destination / "predictions.csv.gz") as temporary:
+        with gzip.open(temporary, "wt", newline="", encoding="utf-8") as file:
+            writer = csv.writer(file)
+            writer.writerow(["config", "id", "t0_utc", "p", "covered"])
+            for name, points in predictions.items():
+                writer.writerows(prediction_records(name, points, labels))
+    for name, scores in report["scores"].items():
+        print(name, {m: scores[m] for m in METRICS}, flush=True)
+    for pair in report["comparisons"]:
+        print(pair, flush=True)
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--configs", nargs="+", metavar="CONFIG",
@@ -1559,6 +1948,10 @@ def main():
     parser.add_argument("--smoke-rows", type=int, help="Max rows per warm/validation segment (default: 200)")
     parser.add_argument("--timeout", type=float,
                         help="Worker wall limit (60s validation / 180s contract benchmark); 0 disables it")
+    parser.add_argument("--bluesky-final", nargs=2, metavar=("FILTERED_RUN", "ALL_POSTS_RUN"),
+                        help="Freeze one joint 2024 winner and evaluate on 2025 with paired bootstrap")
+    parser.add_argument("--verify-production", action="store_true",
+                        help="Check exact production parity against the selected 2024 experiment; no output writes")
     parser.add_argument("--list-configs", action="store_true", help="List models and feature sets and exit")
     parser.add_argument("--scenario", choices=list(ev.SCENARIOS))
     run_group = parser.add_mutually_exclusive_group()
@@ -1567,6 +1960,17 @@ def main():
     parser.add_argument("--retry-failed", action="store_true",
                         help="With --resume, retry errors, timeouts, killed workers and pickle failures")
     args = parser.parse_args()
+    if args.bluesky_final:
+        if (args.configs or args.models or args.features or args.tune or args.base_model or args.seeds
+                or args.benchmark_contract or args.ablation or args.smoke or args.smoke_rows is not None
+                or args.timeout is not None or args.list_configs or args.scenario or args.resume
+                or args.retry_failed or args.verify_production):
+            parser.error("--bluesky-final only accepts the two validation run IDs and optional --run-id")
+        return run_bluesky_final(args)
+    if args.verify_production:
+        if sys.argv[1:] != ["--verify-production"]:
+            parser.error("--verify-production is a standalone check")
+        return run_production_verification()
     if args.list_configs:
         print("MODELS")
         for name, config in AVAILABLE_MODELS.items():
@@ -1581,6 +1985,7 @@ def main():
                               ("amf-bluesky-no-place-count", AMF_BLUESKY_NO_PLACE_COUNT),
                               ("amf-physical", AMF_PHYSICAL),
                               ("amf-physical-scales", AMF_PHYSICAL_SCALES),
+                              ("bluesky-ms3", BS_FEATURES),
                               ("arf-representations", ARF_REPRESENTATIONS),
                               ("sgd-representations", SGD_REPRESENTATIONS)):
             print(f"{name}: {', '.join(configs)}")
@@ -1722,6 +2127,8 @@ if __name__ == "__main__":
     # Internal subprocess protocol, not a second evaluation implementation.
     if sys.argv[1:2] == ["--worker-load"]:
         load_worker(*sys.argv[2:])
+    elif sys.argv[1:2] == ["--worker-full-table"]:
+        full_table_worker(*sys.argv[2:])
     elif sys.argv[1:2] == ["--worker-eval"]:
         evaluation_worker(*sys.argv[2:])
     elif sys.argv[1:2] == ["--worker-contract"]:

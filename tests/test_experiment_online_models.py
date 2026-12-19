@@ -17,7 +17,14 @@ def test_feature_stages_and_grid_boundaries():
     row = contract.synthetic_rows(1)[0]
     row.update(latitude=90.0, longitude=180.0, hour_utc=23, hour_local=0, weekday=6)
     feats = {name: exp.features(row, config) for name, config in exp.CONFIGS.items()}
-    assert feats["F0"] == online_model.features(row)
+    assert feats["F0"] == {
+        "mag": float(row["mag"]),
+        "log_posts": math.log1p(max(float(row["t15_posts"] or 0), 0.0)),
+        "log_lift": math.log1p(max(float(row["t15_lift"] or 0), 0.0)),
+        "log_place": math.log1p(max(float(row["t15_posts_place"] or 0), 0.0)),
+        "log_before": math.log1p(max(float(row["t0_posts_60m"] or 0), 0.0)),
+        "concurrent": float(min(row["t15_concurrent_quakes"] or 0, 10)),
+    }
     for a, b in zip(("F1", "F2", "F3", "F4", "F5"), ("F2", "F3", "F4", "F5", "F6")):
         assert feats[a].items() <= feats[b].items()
     assert not any("posts" in k for k in feats["F5"])
@@ -114,7 +121,10 @@ def test_all_configs_and_exact_placeholder(tmp_path, monkeypatch):
     rows, _ = exp.prepare_rows(table, ev.MAIN)
     labels = {r["id"]: r["covered"] for r in rows
               if exp.VALID_START <= r["t0"] < exp.VALID_END and r["covered"] is not None}
-    expected = ev.online(rows, online_model.create_model, online_model.features,
+    from river import compose, linear_model, optim, preprocessing
+    original_factory = lambda: compose.Pipeline(
+        preprocessing.StandardScaler(), linear_model.LogisticRegression(optimizer=optim.SGD(0.05)))
+    expected = ev.online(rows, original_factory, exp.f0_features,
                          start=exp.VALID_START, end=exp.VALID_END)[0]
 
     results, points = [], {}
@@ -711,3 +721,184 @@ def test_contract_benchmark_actual_schedule_and_separate_metrics(monkeypatch):
         "contract_latency_ok", "contract_pickle_ok"))
     assert phases == ["contract_inputs", "contract_speed", "contract_latency",
                       "contract_quality", "contract_pickle", "contract_complete"]
+
+
+def test_production_exact_experimental_parity():
+    template = contract.synthetic_rows(220, seed=4)
+    table = [
+        add_date(r, f"production-{i}", datetime(2024, 5, 1) + timedelta(days=i), i % 2)
+        for i, r in enumerate(template)
+    ]
+    table[0].update(mag=None, latitude=None, longitude=180.0)
+    table[1].update(latitude=90.0, longitude=None)
+    table[2].update(latitude=float("nan"), longitude=181.0)
+    table[3].update(mag=float("inf"), latitude=-90.0, longitude=-180.0)
+    table[4]["covered"] = None
+    rows, _ = exp.prepare_rows(table, ev.MAIN)
+    points = exp.verify_production(rows)
+    assert len(points) == len(exp.validation_labels(rows))
+    blank = online_model.features({})
+    assert all(math.isfinite(v) for v in blank.values())
+    assert blank["bin_mag_missing"] == blank["bin_latitude_missing"] == blank["bin_longitude_missing"] == 1
+
+
+def test_ms3_bluesky_fixed_variants_and_scenario_mapping():
+    assert len(exp.BS_VARIANTS) == 5
+    row = contract.synthetic_rows(1)[0]
+    row.update(id="q", t0=datetime(2024, 8, 1), covered=1,
+               t15_posts=1000, t15_posts_place=100, t15_lift=None, t15_authors=100)
+    for c in contract.BLUESKY_COLUMNS:
+        row[ev.ALL_POSTS + c] = row.get(c)
+    row["all_t15_posts_place"] = 0
+    filtered = ev.scenario_row(row, ev.MAIN)
+    raw = ev.scenario_row(row, "all_posts")
+    base = exp.model_features(filtered, exp.FEATURE_CONFIGS[exp.BS_BASE], "ordered")
+    assert base == {k: v for k, v in online_model.features(filtered).items() if not k.startswith("bs_")}
+    assert base == {k: v for k, v in online_model.features(raw).items() if not k.startswith("bs_")}
+    for name in exp.BS_VARIANTS:
+        config = exp.FEATURE_CONFIGS[name]
+        x = exp.model_features(filtered, config, "ordered")
+        assert {k: v for k, v in x.items() if not k.startswith("bs_")} == base
+        assert set(k for k in x if k.startswith("bs_")) == {
+            k for c in config.selected_bluesky for k in ("bs_" + c, "bs_" + c + "_missing")}
+        assert all(math.isfinite(v) for v in x.values())
+        assert all(math.isfinite(v) for v in exp.model_features({}, config, "ordered").values())
+        if "t15_posts_place" in config.selected_bluesky:
+            assert x["bs_t15_posts_place"] > exp.model_features(raw, config, "ordered")["bs_t15_posts_place"]
+        if "t15_lift" in config.selected_bluesky:
+            assert x["bs_t15_lift_missing"] == 1
+        assert x == exp.model_features(dict(filtered, covered=0, eda_t60_posts=999), config, "ordered")
+
+
+def test_ms3_correction_uses_prediction_time_offset_not_updated_amf():
+    class FakeBase:
+        def __init__(self):
+            self.p = 0.25
+            self.updates = 0
+        def predict_proba_one(self, x):
+            assert all(not k.startswith("bs_") for k in x)
+            return {True: self.p, False: 1 - self.p}
+        def learn_one(self, x, y):
+            self.updates += 1
+            self.p = 0.9
+
+    model = exp.AMFLogisticCorrection(FakeBase(), learning_rate=0.1, l2=0)
+    x = exp.CorrectionFeatures({"num_mag": 4.0, "bs_t15_posts": 1.0})
+    assert model.predict_proba_one(x)[True] == pytest.approx(0.25)
+    assert not model.weights and model.base.updates == 0
+    model.base.p = 0.9  # intervening labels change AMF before this label arrives
+    model.learn_one(x, True)
+    assert model.weights["bs_t15_posts"] == pytest.approx(0.075)
+    assert model.base.updates == 1
+    assert "issued_logit" not in x
+
+
+def test_ms3_final_paired_report_synthetic():
+    # Synthetic data only, not the real 2025 holdout.
+    table = []
+    for i, row in enumerate(contract.synthetic_rows(240, seed=4)):
+        row = add_date(row, f"b-{i}", datetime(2024, 11, 1) + timedelta(days=i), i % 2)
+        for c in contract.BLUESKY_COLUMNS:
+            row[ev.ALL_POSTS + c] = row.get(c)
+        row["all_t15_posts_place"] = 10
+        table.append(row)
+    population = ev.population(table, "independent")
+    filtered = [ev.scenario_row(r, ev.MAIN) for r in population]
+    raw = [ev.scenario_row(r, "all_posts") for r in population]
+    baseline, _ = exp.final_bluesky_series(filtered, exp.BS_BASE)
+    corrected, _ = exp.final_bluesky_series(filtered, "bs-residual")
+    deployed, _ = exp.final_bluesky_series(filtered, "bs-residual", production=True)
+    assert deployed == corrected
+    all_posts, _ = exp.final_bluesky_series(raw, "bs-residual")
+    labels = {r["id"]: r["covered"] for r in population if r["t0"] >= ev.TEST_START}
+    series = dict(baseline=baseline, filtered=corrected, all_posts=all_posts)
+    report = exp.paired_bluesky_report(series, labels, resamples=8)
+    assert report["n"] == len(labels) and len(report["comparisons"]) == 3
+    for comparison in report["comparisons"]:
+        for m in exp.METRICS:
+            assert comparison[m] == pytest.approx(
+                report["scores"][comparison["a"]][m] - report["scores"][comparison["b"]][m])
+            assert m + "_ci" in comparison
+    with pytest.raises(ValueError):
+        exp.paired_bluesky_report(dict(series, all_posts=all_posts[:-1]), labels, resamples=8)
+
+
+def test_ms3_validation_residual_pickle_and_learning():
+    table = [add_date(r, f"ms3-{i}", datetime(2024, 5, 1) + timedelta(days=i), i % 2)
+             for i, r in enumerate(contract.synthetic_rows(220, seed=4))]
+    rows, _ = exp.prepare_rows(table, ev.MAIN)
+    labels = exp.validation_labels(rows)
+    for name in exp.BS_VARIANTS:
+        result, points = exp.evaluate_config("amf-n10:" + name, exp.FEATURE_CONFIGS[name], rows,
+                                             labels, model_name="amf-n10", feature_name=name)
+        assert result["status"] == "ok", result
+        assert result["pickle_ok"] and len(points) == len(labels)
+
+
+def test_production_pending_offset_survives_json_and_model_pickle():
+    # Exact warm-start boundary: labels with later availability survive in
+    # pending.json and the AMF/correction weights travel in the registry pickle.
+    rows = contract.synthetic_rows(12, seed=3)
+    inputs_a = {str(i): online_model.features(r) for i, r in enumerate(rows)}
+    inputs_b = {str(i): online_model.features(r) for i, r in enumerate(rows)}
+    schedule = lambda xs: [(str(i), i, xs[str(i)], i % 2, i + 4)
+                            for i in range(len(rows))]
+    continuous = online_model.create_model()
+    expected, _, n = ev.prequential(schedule(inputs_a), continuous)
+    cut = 7
+    warm = online_model.create_model()
+    first, pending, learned = ev.prequential(schedule(inputs_b), warm, until=cut)
+    assert pending and learned < n
+    assert all(online_model.ISSUED_LOGIT in inputs_b[qid] for qid in pending)
+    restored_pending = json.loads(json.dumps({qid: inputs_b[qid] for qid in pending}, sort_keys=True))
+    restored = pickle.loads(pickle.dumps(warm, protocol=4))
+    # Replay the remaining events in the same chronological order. Label at
+    # exactly cut already learnt during warm start, prediction at cut not yet.
+    remaining = [(i, 1, str(i)) for i in range(cut, len(rows))]
+    remaining += [(i + 4, 0, str(i)) for i in range(len(rows)) if i + 4 > cut]
+    next_predictions = []
+    for _, kind, qid in sorted(remaining):
+        if kind == 0:
+            x = restored_pending.pop(qid) if qid in restored_pending else inputs_b[qid]
+            restored.learn_one(x, int(qid) % 2)
+        else:
+            p = contract.p_covered(restored.predict_proba_one(inputs_b[qid]))
+            next_predictions.append((qid, p, int(qid) % 2))
+    assert first + next_predictions == expected
+    assert restored.weights == continuous.weights
+    assert not restored_pending
+    probe = online_model.features(rows[0])
+    assert restored.predict_proba_one(probe) == continuous.predict_proba_one(probe)
+
+
+def test_production_offset_does_not_enter_features_or_amf():
+    class FakeBase:
+        def __init__(self):
+            self.p = 0.25
+            self.updates = 0
+        def predict_proba_one(self, x):
+            assert all(not k.startswith("bs_") and k != online_model.ISSUED_LOGIT for k in x)
+            return {True: self.p, False: 1 - self.p}
+        def learn_one(self, x, y):
+            assert all(not k.startswith("bs_") and k != online_model.ISSUED_LOGIT for k in x)
+            self.updates += 1
+    model = online_model.AMFLogisticCorrection(FakeBase(), learning_rate=0.1, l2=0)
+    x = {"num_mag": 4.0, "bs_t15_posts": 1.0}
+    assert model.predict_proba_one(x)[True] == pytest.approx(0.25)
+    assert not model.weights and model.base.updates == 0
+    transferred = json.loads(json.dumps(x))
+    model.base.p = 0.9
+    model.learn_one(transferred, True)
+    assert model.weights["bs_t15_posts"] == pytest.approx(0.075)
+    assert model.base.updates == 1
+    assert online_model.ISSUED_LOGIT not in online_model.features({})
+
+
+def test_production_filtered_features_match_reference_and_ignore_future():
+    row = contract.synthetic_rows(1)[0]
+    cfg = exp.FEATURE_CONFIGS["bs-residual"]
+    expected = exp.model_features(row, cfg, "ordered")
+    assert list(online_model.features(row).items()) == list(expected.items())
+    altered = dict(row, covered=1, eda_t60_posts=999, all_t15_posts_place=9999,
+                   all_t15_posts=9999, all_t15_authors=9999, all_t15_lift=9999)
+    assert online_model.features(altered) == online_model.features(row)
