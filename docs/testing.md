@@ -95,6 +95,7 @@ In Git Bash, prefix the `docker compose exec` commands with `MSYS_NO_PATHCONV=1`
 | `tests/test_load_history.py` | 4 | HIST-F-05 … HIST-F-07 |
 | `tests/test_nifi_gdelt_flow.py` | 6 | GDELT-F-01 … GDELT-F-03 |
 | `tests/test_labels.py` | 17 | LAB-F-01 … LAB-F-07 |
+| `tests/test_coverage_eda.py` | 5 | LAB-F-09, LAB-F-10 |
 | `tests/test_bluesky_api.py` | 22 | BSKY-F-01 … BSKY-F-10, BSKY-F-15 |
 | `tests/test_bluesky_preprocess.py` | 11 | BSKY-F-11 … BSKY-F-16 |
 | `tests/test_bsky_streaming.py` | 1 | STR-F-01 |
@@ -130,6 +131,7 @@ In Git Bash, prefix the `docker compose exec` commands with `MSYS_NO_PATHCONV=1`
 | GDELT-F-02 | File time read from the URL | `test_gdelt_stamp_is_the_time_of_the_gkg_file`, `test_translated_file_has_no_stamp` |
 | GDELT-F-03 | HDFS folders follow the team convention | `test_hdfs_directories_follow_the_team_convention` |
 | LAB-F-01 … LAB-F-07 | coverage label rule | see [gdelt.md](gdelt.md), section 11 |
+| LAB-F-09, LAB-F-10 | coverage tables of the exploratory analysis (MS3) | see [gdelt.md](gdelt.md), section 11 |
 | BSKY-F-01 … BSKY-F-16 | Bluesky client, backfill and pre-processing | see [bluesky.md](bluesky.md), section 11 |
 | STR-F-01 | Deduplication survives a restart of the streaming query | `test_dedup_survives_restart` |
 | BOT-F-01 … BOT-F-09 | bot rules, author table, evaluation code, import of labels typed in a text file | see [bot_filter.md](bot_filter.md), section 8 |
@@ -161,6 +163,7 @@ caught by a test).
 | HIST-Q-05 | Statistics of the study period | USGS ids unique; 70 176 GDELT files = expected | `team/04_usgs_gdelt_period_stats.txt` |
 | GDELT-I-01 … GDELT-I-03, GDELT-Q-01 | live GDELT flow and Hive tables | passed (21.11) | [gdelt.md](gdelt.md), section 11 |
 | LAB-I-01, LAB-Q-01, LAB-Q-02 | label table and its checks | passed (22.11) | `team/02_coverage_labels.txt`, `team/03_hive_label_checks.txt` |
+| LAB-I-02, LAB-Q-03 | coverage tables of the exploratory analysis; totals agree with the label table and the model evaluation | passed (20.12) | `team/07_coverage_eda.txt` |
 | BSKY-I-01 … BSKY-I-04, BSKY-Q-01 … BSKY-Q-05 | Bluesky ingestion, Spark job, Hive tables | passed (21.–22.11) | `bluesky/` |
 | STR-I-01 | Streaming job reads topic `bsky` | 99 micro-batches, 1 973 106 messages | `team/05_stream_vs_batch.txt` |
 | STR-Q-01 | Stream counts equal batch counts | 0 of 539 714 minutes differ | `team/05_stream_vs_batch.txt` |
