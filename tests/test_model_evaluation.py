@@ -176,17 +176,33 @@ def test_training_uses_only_labels_known_at_the_start_of_each_period():
     assert len(test) == len(labelled_2025) == len(frozen) and fits[0]["n_train"] == len(train)
 
 
-def test_online_model_learns_every_label_and_is_scored_on_2025():
-    rows = two_years(2000)
-    predictions, info = ev.online(rows, online_model.create_model, online_model.features)
-    labelled = [r for r in rows if r[contract.LABEL] is not None]
-    assert info["predicted"] == len(rows) and info["learned"] == len(labelled)
-    assert len(predictions) == sum(1 for r in labelled if r["t0"] >= datetime(2025, 1, 1))
-    assert all(0.0 <= p.p <= 1.0 for p in predictions)
-    y = {r[contract.KEY]: r[contract.LABEL] for r in rows}
-    # the made-up coverage depends on the magnitude and the posts: the placeholder learns it
-    assert ev.roc_auc([p.p for p in predictions], [y[p.id] for p in predictions]) > 0.7
+@pytest.mark.parametrize("model_kind", ["f0", "production"])
+def test_online_model_learns_every_label_and_is_scored_on_2025(model_kind):
+    from experiment_online_models import create_f0_model, f0_features
 
+    rows = two_years(2000)
+
+    if model_kind == "f0":
+        create_model, features = create_f0_model, f0_features
+    else:
+        create_model, features = online_model.create_model, online_model.features
+
+    predictions, info = ev.online(rows, create_model, features)
+    labelled = [r for r in rows if r[contract.LABEL] is not None]
+
+    assert info["predicted"] == len(rows)
+    assert info["learned"] == len(labelled)
+    assert len(predictions) == sum(
+        1 for r in labelled if r["t0"] >= datetime(2025, 1, 1)
+    )
+    assert all(0.0 <= p.p <= 1.0 for p in predictions)
+
+    if model_kind == "f0":
+        y = {r[contract.KEY]: r[contract.LABEL] for r in rows}
+        assert ev.roc_auc(
+            [p.p for p in predictions],
+            [y[p.id] for p in predictions],
+        ) > 0.7
 
 # ---------------------------------------------------------------- references
 

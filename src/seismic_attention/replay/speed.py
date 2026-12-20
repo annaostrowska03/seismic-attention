@@ -116,6 +116,11 @@ class SpeedLayer:
         pending = read_json(self.root / "input" / "pending.json", {}) or {}
         self.x_for_label.update(pending)  # inputs of earthquakes predicted before the start, label still to come
         self._preload_batch_model()
+        # Optional MS3 burst add-on; normal prediction replay is unchanged.
+        self.bursts = None
+        if (self.root / "input" / "enable_bursts").exists():
+            from seismic_attention.replay.bursts import ReplayBursts
+            self.bursts = ReplayBursts.from_replay(self.root, state)
 
     # ------------------------------------------------------------------ input
 
@@ -138,7 +143,10 @@ class SpeedLayer:
                 beat = event["replay"].asDict()
                 self.beats[beat["seq"]] = beat
         self.counts["batches"] += 1
-        if self._move_clock():
+        moved = self._move_clock()
+        if self.bursts is not None:
+            self.bursts.advance(self.clock, self.quakes)
+        if moved:
             self._run()
 
     def _parse_posts(self, parsed: DataFrame) -> List:
@@ -161,6 +169,8 @@ class SpeedLayer:
             self.seen_uris.add(row["uri"])
             if row["in_period"]:
                 self.posts[row["uri"]] = tuple(row[c] for c in POST_COLUMNS)
+                if self.bursts is not None:
+                    self.bursts.ingest(self.posts[row["uri"]])
                 self.counts["posts"] += 1
             else:
                 self.counts["posts_outside_period"] += 1
