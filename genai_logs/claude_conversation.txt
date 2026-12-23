@@ -1,0 +1,697 @@
+
+> <ide_opened_file>The user opened the file c:\Users\anost\OneDrive\Pulpit\DS_s
+  em2\big_data\seismic-attention\src\seismic_attention\model\batch_model.py in
+  the IDE. This may or may not be related to the current
+  task.</ide_opened_file>
+
+> Zadanie: zastąp placeholder w src/seismic_attention/model/batch_model.py
+  prawdziwym modelem (gradient boosting, Spark ML GBTClassifier albo LightGBM).
+  - Cel: pobić w ewaluacji ROC AUC 0.861, a najlepiej 0.903. To linia
+  batch:retrained:usgs_t0_t15 w data/processed/eval/models/results.md, liczona
+  przez python scripts/run_model_eval.py --models batch,baselines.
+  - Wejścia tylko z contract.INPUT_COLUMNS. Najważniejsza jest lokalizacja:
+  latitude, longitude, depth_km, place_distance_km, place_region.
+  - Wymagania: Python 3.8, bez Python UDF, trening najwyżej 180 s.
+  - Testy: python scripts/run_spark_tests.py -rs, wszystkie mają przejść, 0
+  pominiętych. Dopisz tests/test_batch_model.py.
+  - Nie ruszaj innych plików niż batch_model.py i nowy test.
+  - Nie commituj.
+
+● I'll start by looking at the project layout, the placeholder, and the eval
+  setup.
+
+  Ran 6 shell commands (ctrl+o to expand)
+
+● Quick update: I've read the placeholder, the contract and the evaluation code.
+  Next I'm checking that Docker works and loading the model table so I can try
+  model variants quickly.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● Docker is up, and I'm building a scratch experiment harness that runs in the
+  spark-tests container and scores candidate models through the same
+  ev.retrained path.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● 228 regions, and place_distance_km is NULL for about 30% of rows. First
+  candidate: Spark GBT on raw location columns (region as a categorical feature)
+  plus magnitude and the Bluesky counts.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● All three GBT variants beat the 0.903 baseline on the 4-fold check, and
+  dropping the region string helps a little. I'm next trying rotated coordinates
+  without region, a few hyperparameter settings, and checking fit times.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● While that runs, I'll read the existing contract tests to see how the time
+  limit is checked.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The contract test trains on 15,000 synthetic rows with local[2], so I'll check
+  fit time under those conditions too. Waiting for the variant run to finish.
+
+  Searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+
+● No results yet; the output is buffered until the run ends. I'll wait for the
+  completion notice.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The run with five variants (c4–c8) is still going in the background. Its
+  results are buffered, so they'll all arrive together when it finishes, and a
+  watcher will notify me then.
+
+  Results so far (4-fold check, ROC AUC on the 4,504 independent earthquakes of
+  2025):
+
+  ┌──────────────────────────────────────────────────┬────────┬────────────┐
+  │                     variant                      │  ROC   │  longest   │
+  │                                                  │  AUC   │    fit     │
+  ├──────────────────────────────────────────────────┼────────┼────────────┤
+  │ logistic_full (target)                           │ 0.903  │ -          │
+  ├──────────────────────────────────────────────────┼────────┼────────────┤
+  │ c1: GBT, location + region as a category +       │ 0.923  │ 51 s       │
+  │ Bluesky                                          │        │            │
+  ├──────────────────────────────────────────────────┼────────┼────────────┤
+  │ c2: c1 + rotated/3D coordinates                  │ 0.929  │ 40 s       │
+  ├──────────────────────────────────────────────────┼────────┼────────────┤
+  │ c3: c1 without region                            │ 0.930  │ 32 s       │
+  └──────────────────────────────────────────────────┴────────┴────────────┘
+
+  All three already beat 0.903. These are 4-fold numbers from my scratch
+  harness, not yet the official 12-fold run_model_eval.py.
+
+  When c4–c8 come in, I'll:
+  1. Pick the best variant, preferring a shorter fit time. The test trains on
+     15,000 rows with 2 cores, so the fits above (about 9,000 rows, 4 cores)
+     will take longer there.
+  2. Write it into batch_model.py and add tests/test_batch_model.py.
+  3. Run python scripts/run_spark_tests.py -rs (all must pass, 0 skipped) and
+     python scripts/run_model_eval.py --models batch,baselines.
+
+  I haven't changed any repo files yet. Experiment files are only in the
+  scratchpad.
+
+● Background command "Score more GBT variants (4 folds)" completed (exit code 0)
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+● Model c6 balances best (AUC 0.939, Brier 0.092, 35 s fit), so I'm using its
+  rotated coordinates without the region feature and writing it now.
+
+  Read 1 file (ctrl+o to expand)
+
+● Write(src\seismic_attention\model\batch_model.py)
+  ⎿  Added 59 lines, removed 42 lines
+       2  
+       3  The replay imports this file by itself. Its batch layer calls t
+          rain() at every simulated midnight and saves
+       4  the model in the registry on HDFS (hdfs:///models/coverage/batc
+          h). Its speed layer predicts every
+       5 -earthquake 15 min after T0 with the newest model. To plug in yo
+         -ur model, change only this file:                               
+       5 +earthquake 15 min after T0 with the newest model.              
+       6  
+       7 -TODO (Anna):                                                   
+       8 -  1. INPUT_COLUMNS: the columns your model uses, from contract.
+         -INPUT_COLUMNS (never eda_t60_*).                               
+       9 -  2. train(): your gradient boosting instead of the placeholder
+         - logistic regression.                                          
+      10 -  3. Check it:  python scripts/run_spark_tests.py -k contract  
+         - (Python 3.8 and the libraries of the                          
+      11 -     cluster, as the replay runs it); CI runs the same tests on
+         - every pull request.                                           
+       7 +Model: gradient-boosted trees (Spark ML GBTClassifier, 200 tree
+         +s of depth 4). What matters most is where the                  
+       8 +earthquake is, so the trees split the epicentre directly: latit
+         +ude, longitude, two diagonal coordinates                       
+       9 +(latitude +/- longitude) and the position on the globe (cos/sin
+         + of the longitude times cos of the latitude),                  
+      10 +which let shallow trees cut regions that are not aligned with t
+         +he meridians. Also the depth, the distance to                  
+      11 +the place named by USGS (-1 = no named place), the magnitude, t
+         +he local hour and the Bluesky counts of the                    
+      12 +first 15 minutes (log-scaled). The region name (place_region) i
+         +s left out: as a categorical input it scored                   
+      13 +lower in the evaluation than the coordinates alone.            
+      14  
+      13 -Format: Spark ML (FORMAT = "spark_ml", recommended), e.g. pyspa
+         -rk.ml.classification.GBTClassifier: it                         
+      14 -trains on the Spark cluster and is saved to HDFS as it is. Alte
+         -rnative: LightGBM (FORMAT = "lightgbm",                        
+      15 -train_lightgbm below), trained with pandas on the driver.      
+      16 -Environment: Python 3.8 (no "list[str]", "X | Y" or "match"), t
+         -he versions in docker/airflow/requirements.txt                 
+      17 -(lightgbm 4.6.0, scikit-learn 1.3.2, numpy 1.24.4, pandas 2.0.3
+         -). No Python UDFs in the pipeline:                             
+      18 -the Spark workers have no numpy.                               
+      15 +Check it:  python scripts/run_spark_tests.py -k "contract or ba
+         +tch_model"   (Python 3.8, cluster libraries)                   
+      16 +Score it:  python scripts/run_model_eval.py --models batch,base
+         +lines   (line batch:retrained:usgs_t0_t15)                     
+      17 +                                                               
+      18 +Environment: Python 3.8 (no "list[str]", "X | Y" or "match"), t
+         +he versions in docker/airflow/requirements.txt.                
+      19 +No Python UDFs in the pipeline: the Spark workers have no numpy
+         +. Every input may be NULL, so each one is                      
+      20 +COALESCEd in Spark SQL before the VectorAssembler.             
+      21  """
+      20 -from typing import List                                        
+      22 +from typing import Dict, List                                  
+      23  
+      24  from seismic_attention.model.contract import LABEL
+      25  
+      24 -FORMAT = "spark_ml"  # or "lightgbm"                           
+      26 +FORMAT = "spark_ml"                                            
+      27  
+      26 -# TODO (Anna): the columns your model uses (any of contract.INP
+         -UT_COLUMNS)                                                    
+      27 -INPUT_COLUMNS: List[str] = ["mag", "t15_posts", "t15_lift", "t1
+         -5_posts_place", "t0_posts_60m",                                
+      28 -                            "t15_concurrent_quakes"]           
+      28 +INPUT_COLUMNS: List[str] = ["mag", "depth_km", "latitude", "lon
+         +gitude", "hour_local", "place_distance_km",                    
+      29 +                            "t0_posts_60m", "t15_posts", "t15_p
+         +osts_place", "t15_lift", "t15_concurrent_quakes"]              
+      30  
+      31 +# model input -> Spark SQL expression on INPUT_COLUMNS (in this
+         + order in the feature vector)                                  
+      32 +FEATURES: Dict[str, str] = {                                   
+      33 +    "x_mag": "COALESCE(mag, 0D)",                              
+      34 +    "x_depth": "COALESCE(depth_km, 0D)",                       
+      35 +    "x_lat": "COALESCE(latitude, 0D)",                         
+      36 +    "x_lon": "COALESCE(longitude, 0D)",                        
+      37 +    "x_lat_plus_lon": "COALESCE(latitude + longitude, 0D)",    
+      38 +    "x_lat_minus_lon": "COALESCE(latitude - longitude, 0D)",   
+      39 +    "x_globe_x": "COALESCE(COS(RADIANS(latitude)) * COS(RADIANS
+         +(longitude)), 0D)",                                            
+      40 +    "x_globe_y": "COALESCE(COS(RADIANS(latitude)) * SIN(RADIANS
+         +(longitude)), 0D)",                                            
+      41 +    "x_distance": "COALESCE(place_distance_km, -1D)",  # NULL =
+         + no named place, its own branch of the trees                   
+      42 +    "x_hour": "COALESCE(CAST(hour_local AS DOUBLE), -1D)",     
+      43 +    "x_before": "LOG1P(GREATEST(COALESCE(CAST(t0_posts_60m AS D
+         +OUBLE), 0D), 0D))",                                            
+      44 +    "x_posts": "LOG1P(GREATEST(COALESCE(CAST(t15_posts AS DOUBL
+         +E), 0D), 0D))",                                                
+      45 +    "x_place": "LOG1P(GREATEST(COALESCE(CAST(t15_posts_place AS
+         + DOUBLE), 0D), 0D))",                                          
+      46 +    "x_lift": "LOG1P(GREATEST(COALESCE(t15_lift, 0D), 0D))",  #
+         + NULL lift (no baseline) -> 0                                  
+      47 +    "x_concurrent": "LEAST(COALESCE(CAST(t15_concurrent_quakes 
+         +AS DOUBLE), 0D), 10D)",                                        
+      48 +}                                                              
+      49  
+      50 +TREES = 200                                                    
+      51 +DEPTH = 4                                                      
+      52 +STEP = 0.1                                                     
+      53 +SUBSAMPLE = 0.8  # each tree sees 80% of the earthquakes       
+      54 +MIN_PER_LEAF = 10                                              
+      55 +SEED = 42                                                      
+      56 +                                                               
+      57 +                                                               
+      58  def train(train_df):
+      32 -    """FORMAT = "spark_ml": train the model on all earthquakes 
+         -with a known label.                                            
+      59 +    """Train the model on all earthquakes with a known label.  
+      60  
+      61      train_df: Spark DataFrame, one row per earthquake: "id", th
+          e columns INPUT_COLUMNS above (values may
+      62                be NULL; the types are in contract.INPUT_COLUMNS)
+           and "covered" (1.0 = covered by the media,
+      63                0.0 = not). About 15,000 rows for the whole perio
+          d. At most contract.FIT_SECONDS_MAX seconds.
+      64                The speed layer calls transform() on the same col
+          umns, without "covered".
+      38 -    returns:  a fitted pyspark.ml.PipelineModel. model.transfor
+         -m(df) must keep the columns of df and add                      
+      39 -              "probability" = [P(not covered), P(covered)], as 
+         -every Spark ML classifier does.                                
+      65 +    returns:  a fitted pyspark.ml.PipelineModel. model.transfor
+         +m(df) keeps the columns of df and adds                         
+      66 +              "probability" = [P(not covered), P(covered)].    
+      67      """
+      68      from pyspark.ml import Pipeline
+      42 -    from pyspark.ml.classification import LogisticRegression   
+      43 -    from pyspark.ml.feature import SQLTransformer, StandardScal
+         -er, VectorAssembler                                            
+      69 +    from pyspark.ml.classification import GBTClassifier        
+      70 +    from pyspark.ml.feature import SQLTransformer, VectorAssemb
+         +ler                                                            
+      71  
+      45 -    # TODO (Anna): replace this placeholder (logistic regressio
+         -n on 6 log-scaled inputs) with your model.                     
+      46 -    inputs = SQLTransformer(statement=(                        
+      47 -        "SELECT *, CAST(mag AS DOUBLE) AS x_mag, "             
+      48 -        "LOG1P(GREATEST(COALESCE(CAST(t15_posts AS DOUBLE), 0D)
+         -, 0D)) AS x_posts, "                                           
+      49 -        "LOG1P(GREATEST(COALESCE(t15_lift, 0D), 0D)) AS x_lift,
+         - "  # NULL lift (no baseline) -> 0                             
+      50 -        "LOG1P(GREATEST(COALESCE(CAST(t15_posts_place AS DOUBLE
+         -), 0D), 0D)) AS x_place, "                                     
+      51 -        "LOG1P(GREATEST(COALESCE(CAST(t0_posts_60m AS DOUBLE), 
+         -0D), 0D)) AS x_before, "                                       
+      52 -        "LEAST(COALESCE(CAST(t15_concurrent_quakes AS DOUBLE), 
+         -0D), 10D) AS x_concurrent "                                    
+      53 -        "FROM __THIS__"))                                      
+      54 -    assemble = VectorAssembler(inputCols=["x_mag", "x_posts", "
+         -x_lift", "x_place", "x_before", "x_concurrent"],               
+      55 -                               outputCol="x_vector")           
+      56 -    scale = StandardScaler(inputCol="x_vector", outputCol="x_sc
+         -aled", withMean=True, withStd=True)                            
+      57 -    classifier = LogisticRegression(featuresCol="x_scaled", lab
+         -elCol=LABEL, regParam=1e-4, maxIter=100)                       
+      58 -    return Pipeline(stages=[inputs, assemble, scale, classifier
+         -]).fit(train_df)                                               
+      72 +    inputs = SQLTransformer(statement="SELECT *, " + ", ".join(
+         +f"{e} AS {name}" for name, e in FEATURES.items())              
+      73 +                            + " FROM __THIS__")                
+      74 +    assemble = VectorAssembler(inputCols=list(FEATURES), output
+         +Col="x_vector")                                                
+      75 +    classifier = GBTClassifier(featuresCol="x_vector", labelCol
+         +=LABEL, maxIter=TREES, maxDepth=DEPTH,                         
+      76 +                               stepSize=STEP, subsamplingRate=S
+         +UBSAMPLE, minInstancesPerNode=MIN_PER_LEAF,                    
+      77 +                               seed=SEED)                      
+      78 +    return Pipeline(stages=[inputs, assemble, classifier]).fit(
+         +train_df)                                                      
+      79  
+      80  
+      81  def train_lightgbm(features, covered):
+      62 -    """FORMAT = "lightgbm" (alternative): train on the driver w
+         -ith pandas.                                                    
+      82 +    """FORMAT = "lightgbm" (alternative, not used): train on th
+         +e driver with pandas.                                          
+      83  
+      84      features: pandas DataFrame with the columns INPUT_COLUMNS: 
+          numbers as float (NULL -> NaN), strings
+      85                (place_name, place_region) as "category".
+      86      covered:  pandas Series of 0/1, same order.
+      67 -    returns:  a fitted lightgbm.Booster, e.g. lightgbm.train(pa
+         -rams, lightgbm.Dataset(features, covered))                     
+      68 -              or LGBMClassifier(...).fit(features, covered).boo
+         -ster_. booster.predict(features) must give                     
+      69 -              P(covered); the registry saves it with booster.mo
+         -del_to_string().                                               
+      87 +    returns:  a fitted lightgbm.Booster whose predict(features)
+         + gives P(covered).                                             
+      88      """
+      71 -    # TODO (Anna, only if you choose LightGBM): set FORMAT = "l
+         -ightgbm" and train here.                                       
+      72 -    raise NotImplementedError("set FORMAT = 'lightgbm' and trai
+         -n your LightGBM model in train_lightgbm()")                    
+      89 +    raise NotImplementedError("the batch model is a Spark ML GB
+         +TClassifier (FORMAT = 'spark_ml'); see train()")               
+
+● Background command "Wait for all five variant results" completed (exit code 0)
+  ⎿  Loaded CLAUDE.md
+
+● Now the test file. It follows the same Java/Spark pattern as
+  test_model_contract_spark.py.
+
+● Write(tests\test_batch_model.py)
+  ⎿  Wrote 112 lines to tests\test_batch_model.py
+       1 """The batch model itself (batch_model.py, Anna): its inputs, NU
+       2 and that the pipeline has only Spark ML stages and Spark SQL (no
+          Python UDFs: the Spark workers have no numpy).
+       3 The contract (time limit on 15,000 earthquakes, output columns,
+       4
+       5 Needs Java; locally, as the cluster runs it: python scripts/run_
+       6 """
+       7 import os
+       8 import random
+      10 import shutil
+     … +129 lines (ctrl+o to expand)
+
+● Running the full test suite in the cluster image.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● 214 passed, 0 skipped (209 before + 5 new). Now the official evaluation, 12
+  folds.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The evaluation is running in the background: 4 scenarios × 12 retrainings plus
+  a frozen fit each, so probably 20–30 minutes. I'll report the results.md
+  numbers once it finishes.
+
+● Background command "Run the official model evaluation" completed (exit code 0)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The evaluation didn't finish. results.md still holds the old placeholder
+  numbers, and the log ends in a Java stack trace (the wrapper still exited 0).
+  Checking the log:
+  Read 1 file, ran 1 shell command (ctrl+o to expand)
+
+● A Java StackOverflowError is overflowing the stack while serializing a Spark
+  task, likely because GBTClassifier's RDD lineage grows with each tree without
+  a checkpoint directory. I'm rerunning with the full log saved to find which
+  fit failed.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The GBT fit fails on the first fold even though the same model passed in my
+  harness, so the flake could also hit the nightly retraining. I'm checking
+  whether the project sets a Spark checkpoint directory to cut the GBT lineage.
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+● No checkpoint directory is configured, and setting one inside train() would
+  alter global SparkContext state and needs an HDFS path in the replay, so I'm
+  keeping lineage short with fewer trees instead. Next I'll compare 100 trees at
+  depth 5 against 80 at depth 6 across all 12 folds.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The comparison is running in the background (12 folds × 2 variants, probably
+  about 10 minutes). Once it's done I'll set the tree count in batch_model.py
+  and rerun the tests and the official evaluation.
+
+● Background command "Score shorter GBT variants on 12 folds" completed (exit
+code 0)
+
+  Read 1 file (ctrl+o to expand)
+
+● The d1 configuration (100 trees, depth 5) won, with AUC 0.9385 and Brier
+  0.092, and all 12 folds finished. I'm keeping the edit to the test file's
+  docstring and updating the model next.
+
+● Update(src\seismic_attention\model\batch_model.py)
+  ⎿  Added 4 lines, removed 2 lines
+      47      "x_concurrent": "LEAST(COALESCE(CAST(t15_concurrent_quakes 
+          AS DOUBLE), 0D), 10D)",
+      48  }
+      49  
+      50 -TREES = 200                                                    
+      51 -DEPTH = 4                                                      
+      50 +# Spark has no checkpoint directory here, so the lineage of the
+         + GBT grows with every tree: 200 trees made                     
+      51 +# StackOverflowError in task serialization; 100 trees of depth 
+         +5 score as well (0.9385 vs 0.9389, 2025).                      
+      52 +TREES = 100                                                    
+      53 +DEPTH = 5                                                      
+      54  STEP = 0.1
+      55  SUBSAMPLE = 0.8  # each tree sees 80% of the earthquakes
+      56  MIN_PER_LEAF = 10
+
+● Update(src\seismic_attention\model\batch_model.py)
+  ⎿  Added 1 line, removed 1 line
+       4  the model in the registry on HDFS (hdfs:///models/coverage/batc
+          h). Its speed layer predicts every
+       5  earthquake 15 min after T0 with the newest model.
+       6  
+       7 -Model: gradient-boosted trees (Spark ML GBTClassifier, 200 tree
+         -s of depth 4). What matters most is where the                  
+       7 +Model: gradient-boosted trees (Spark ML GBTClassifier, 100 tree
+         +s of depth 5). What matters most is where the                  
+       8  earthquake is, so the trees split the epicentre directly: latit
+          ude, longitude, two diagonal coordinates
+       9  (latitude +/- longitude) and the position on the globe (cos/sin
+           of the longitude times cos of the latitude),
+      10  which let shallow trees cut regions that are not aligned with t
+          he meridians. Also the depth, the distance to
+
+● Update(src\seismic_attention\model\batch_model.py)
+  ⎿  Added 1 line, removed 1 line
+      48  }
+      49  
+      50  # Spark has no checkpoint directory here, so the lineage of the
+           GBT grows with every tree: 200 trees made
+      51 -# StackOverflowError in task serialization; 100 trees of depth 
+         -5 score as well (0.9385 vs 0.9389, 2025).                      
+      51 +# StackOverflowError in task serialization; 100 trees of depth 
+         +5 score about as well and train faster.                        
+      52  TREES = 100
+      53  DEPTH = 5
+      54  STEP = 0.1
+
+● Now the full tests and then the full official evaluation, one after the other,
+  in the background.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The tests (about 7 min) and then the official 12-fold evaluation are running
+  in the background. I'll report the results.md numbers once both finish.
+
+> jak postep?
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Testy są gotowe, ewaluacja jeszcze trwa.
+
+  Testy: python scripts/run_spark_tests.py -rs daje 214 passed, 0 skipped (209
+  starych i 5 nowych). Trening na 15 000 trzęsień w teście kontraktu zajmuje
+  około 26 s przy limicie 180 s.
+
+  Ewaluacja (run_model_eval.py --models batch,baselines): jest w połowie
+  scenariusza usgs, na foldzie wrześniowym. Każdy trening trwa około 22 s i na
+  razie nie było żadnego StackOverflowError. Do zrobienia zostały jeszcze 3
+  scenariusze, każdy z 12 treningami i jednym frozen. Wynik powinien być za
+  mniej więcej 20 minut.
+
+  Dotychczasowe wyniki pochodzą z mojego skryptu w scratchpadzie, nie z
+  oficjalnego results.md. Liczyłem je jednak tą samą funkcją ev.retrained na 12
+  foldach. Model to GBT ze 100 drzewami o głębokości 5:
+  - ROC AUC wynosi 0.9385, czyli więcej niż 0.903 dla logistic_full i 0.861 dla
+    logistic.
+  - Brier wynosi 0.092, a dla logistic_full 0.122.
+
+  Co się zmieniło po drodze:
+  - Pierwsza wersja miała 200 drzew. Oficjalna ewaluacja wywaliła się na niej
+    przez StackOverflowError w Sparku. Bez katalogu checkpointów lineage GBT
+    rośnie z każdym drzewem, a w projekcie nikt go nie ustawia.
+  - Wolałem nie ustawiać go z train(), bo zmieniłoby to globalny stan Sparka, a
+    w replayu potrzebna byłaby zapisywalna ścieżka na HDFS. Zamiast tego
+    zmniejszyłem liczbę drzew do 100. AUC jest praktycznie takie samo, a trening
+    szybszy.
+  - place_region nie wszedł do modelu. Jako cecha kategoryczna dawał niższe AUC
+    niż same współrzędne (0.923 vs 0.930 w porównaniu na 4 foldach). Dodałem za
+    to współrzędne diagonalne i pozycję na globie.
+
+  Zmienione pliki to tylko batch_model.py
+  (src/seismic_attention/model/batch_model.py) i nowy tests/test_batch_model.py.
+  Nic nie commitowałem. Twoją zmianę w docstringu testu zostawiłem bez zmian.
+
+● Background command "Run all tests, then the full model evaluation" completed
+(exit code 0)
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Model działa: w oficjalnej ewaluacji batch:retrained:usgs_t0_t15 ma ROC AUC
+  0.931 [0.923, 0.938], czyli bije oba cele (0.861 i 0.903). Wszystkie testy
+  przechodzą (214 passed, 0 skipped), a w ewaluacji nie było żadnego
+  StackOverflowError.
+
+  Wyniki z data/processed/eval/models/results.md (4504 niezależne trzęsienia z
+  2025):
+
+  ┌────────────────┬───────────────────┬───────┬───────┬──────────────────┐
+  │     model      │ ROC AUC [95% CI]  │  PR   │ Brier │  fit s (śr. /    │
+  │                │                   │  AUC  │       │      maks.)      │
+  ├────────────────┼───────────────────┼───────┼───────┼──────────────────┤
+  │ batch          │ 0.931 [0.923,     │ 0.938 │ 0.096 │ 23.9 / 35.5      │
+  │ retrained      │ 0.938]            │       │       │                  │
+  ├────────────────┼───────────────────┼───────┼───────┼──────────────────┤
+  │ batch frozen   │ 0.926 [0.917,     │ 0.934 │ 0.105 │ 20.8             │
+  │                │ 0.933]            │       │       │                  │
+  ├────────────────┼───────────────────┼───────┼───────┼──────────────────┤
+  │ logistic_full  │ 0.903 [0.894,     │ 0.921 │ 0.122 │ 0.1              │
+  │                │ 0.912]            │       │       │                  │
+  ├────────────────┼───────────────────┼───────┼───────┼──────────────────┤
+  │ logistic       │ 0.861 [0.849,     │ 0.883 │ 0.149 │ 0.1              │
+  │                │ 0.872]            │       │       │                  │
+  └────────────────┴───────────────────┴───────┴───────┴──────────────────┘
+
+  - Różnica do logistic (sekcja "Differences", paired bootstrap): ROC AUC +0.070
+    [0.060, 0.080], PR AUC +0.055, Brier -0.052.
+  - Różnica do logistic_full: skrypt ewaluacji nie liczy tej pary, więc nie ma
+    jej w tabeli różnic. Przedziały ufności obu modeli się jednak nie nakładają.
+  - Bluesky: prawie nic nie wnosi do AUC. usgs_t0_t15 vs usgs to -0.002 [-0.005,
+    0.001]. Model opiera się głównie na lokalizacji.
+  - Moja wcześniejsza liczba: w skrypcie testowym podałem 0.9385, a oficjalnie
+    wyszło 0.931. Różnica pochodzi pewnie z losowości trenowania GBT w Sparku.
+    Do raportu bierz oficjalne 0.931.
+
+  Testy: w teście kontraktu trening na 15 000 trzęsieniach trwa około 26 s przy
+  limicie 180 s. Nowe testy w tests/test_batch_model.py sprawdzają:
+  - czy wejścia są tylko z kontraktu,
+  - czy cechy korzystają tylko z kolumn wejściowych,
+  - czy model uczy się lokalizacji,
+  - czy przewiduje, gdy wszystkie wejścia są NULL,
+  - czy pipeline ma tylko etapy Spark ML bez Python UDF.
+
+  Model w batch_model.py (src/seismic_attention/model/batch_model.py): Spark ML
+  GBTClassifier, 100 drzew o głębokości 5. Trzy rzeczy różnią się od tego, czego
+  mogłaś się spodziewać:
+  - Nie ma place_region. Jako cecha kategoryczna dawał niższe AUC niż same
+    współrzędne. W zamian są współrzędne diagonalne i pozycja na globie.
+  - Drzew jest 100, a nie 200. Przy 200 oficjalna ewaluacja padła na
+    StackOverflowError: projekt nie ustawia katalogu checkpointów, więc lineage
+    GBT rośnie z każdym drzewem. AUC przy 100 drzewach jest praktycznie takie
+    samo.
+  - Brak odległości do miejsca (place_distance_km NULL) jest kodowany jako -1,
+    więc drzewa mają na to osobną gałąź.
+
+  Zmieniłem tylko te dwa pliki i nic nie commitowałem. Ewaluacja nadpisała też
+  wyniki w data/processed/eval/models/, bo tak działa ten skrypt. Pliki z
+  eksperymentów są tylko w scratchpadzie.
+
+> czyli w sumie to bluesky nic nie daje? czyli t0 i t1 sie niezbyt roznia? a
+  moze zle preprocesujemy dane z bluesky? to robi kto inny z zespolu, to moze
+  mi powied jakie dane model bierze z bluesky, pomysle czy da sie lepiej?
+
+● Sprawdzę w results.md, co dokładnie wnosi Bluesky (AUC pojedynczych kolumn,
+  podział na magnitudy i odległość), i w dokumentacji, jak liczone są te cechy.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Tak, w obecnej postaci Bluesky praktycznie nic nie dodaje do modelu. Mam
+  jednak jedną poszlakę, która wskazuje na preprocessing, opisaną w punkcie 3.
+
+  1. Ile daje Bluesky (z results.md)
+
+  Ewaluacja trenuje ten sam model w trzech scenariuszach: tylko USGS (usgs),
+  plus kolumny znane w T0 (usgs_t0) i plus pierwsze 15 minut po trzęsieniu
+  (usgs_t0_t15).
+
+  ┌─────────────────────────────────────────────────┬───────────────────────┐
+  │                   porównanie                    │   ROC AUC [95% CI]    │
+  ├─────────────────────────────────────────────────┼───────────────────────┤
+  │ usgs_t0 - usgs                                  │ +0.001 [-0.002,       │
+  │                                                 │ 0.003]                │
+  ├─────────────────────────────────────────────────┼───────────────────────┤
+  │ usgs_t0_t15 - usgs_t0                           │ -0.003 [-0.005,       │
+  │                                                 │ -0.000]               │
+  ├─────────────────────────────────────────────────┼───────────────────────┤
+  │ usgs_t0_t15 - usgs                              │ -0.002 [-0.005,       │
+  │                                                 │ 0.001]                │
+  ├─────────────────────────────────────────────────┼───────────────────────┤
+  │ all_posts - usgs_t0_t15 (bez filtra botów i     │ +0.000 [-0.004,       │
+  │ tematów)                                        │ 0.004]                │
+  └─────────────────────────────────────────────────┴───────────────────────┘
+
+  Czyli T0 i T15 rzeczywiście niemal się nie różnią. Kolumny z 15 minut
+  minimalnie szkodzą, bo dla drzew to szum. Nawet dla M6+ różnica to -0.006
+  [-0.021, 0.010], tylko że takich trzęsień jest 113. Liniowa regresja logistic
+  zyskuje na Bluesky +0.005.
+
+  2. Co model bierze z Bluesky
+
+  ┌───────────────────────┬───────────────────────────────┬─────────────────┐
+  │        kolumna        │          co to jest           │ jak wchodzi do  │
+  │                       │                               │     modelu      │
+  ├───────────────────────┼───────────────────────────────┼─────────────────┤
+  │ t0_posts_60m          │ posty ludzi w godzinie przed  │ log(1+x)        │
+  │                       │ T0                            │                 │
+  ├───────────────────────┼───────────────────────────────┼─────────────────┤
+  │ t15_posts             │ posty ludzi w [T0, T0+15 min) │ log(1+x)        │
+  ├───────────────────────┼───────────────────────────────┼─────────────────┤
+  │ t15_posts_place       │ posty ludzi z nazwą miejsca   │ log(1+x)        │
+  │                       │ trzęsienia                    │                 │
+  ├───────────────────────┼───────────────────────────────┼─────────────────┤
+  │ t15_lift              │ t15_posts / (15 × średnia na  │ log(1+x), NULL  │
+  │                       │ minutę z 24 h)                │ → 0             │
+  ├───────────────────────┼───────────────────────────────┼─────────────────┤
+  │ t15_concurrent_quakes │ inne trzęsienia ±15 min       │ obcięte do 10   │
+  └───────────────────────┴───────────────────────────────┴─────────────────┘
+
+  "Posty ludzi" to posty po filtrze botów i po wykluczeniu postów niezwiązanych
+  z tematem. Pełne definicje są w docs/bluesky_features.md, sekcja 2. Nie używam
+  t15_posts_all, t15_authors, t15_peak_* ani t0_base_per_min. Pojedynczo żadna
+  z nich nie przekracza AUC 0.62, a t15_posts_all liczy też posty botów.
+
+  3. Poszlaka: filtr wycina większość sygnału
+
+  AUC pojedynczej kolumny, bez modelu:
+
+  ┌─────────────────┬─────────────────────────────┬────────────────────────┐
+  │     kolumna     │         po filtrze          │ wszystkie posty (all_) │
+  ├─────────────────┼─────────────────────────────┼────────────────────────┤
+  │ t15_posts       │ 0.537                       │ 0.617                  │
+  ├─────────────────┼─────────────────────────────┼────────────────────────┤
+  │ t15_lift        │ 0.543                       │ 0.625                  │
+  ├─────────────────┼─────────────────────────────┼────────────────────────┤
+  │ t15_posts_place │ 0.564 (>0 dla 10% trzęsień) │ 0.751 (>0 dla 66%)     │
+  └─────────────────┴─────────────────────────────┴────────────────────────┘
+
+  Po filtrze t15_posts_place jest prawie zawsze zerem. Są dwa możliwe
+  wyjaśnienia, a z liczb nie da się rozstrzygnąć, które jest prawdziwe:
+  - Filtr jest za ostry. Wycina ludzi, którzy piszą o konkretnym trzęsieniu, i
+    wtedy to błąd preprocessingu.
+  - Sygnał w all_ pochodzi od botów. Konta, które automatycznie przepisują
+    komunikaty USGS ("M4.6 - 50 km N of Town"), nazywają miejsce prawie każdego
+    trzęsienia. Wtedy all_t15_posts_place w praktyce koduje "USGS podał miasto",
+    a to model już wie z place_distance_km. Za tym przemawia to, że scenariusz
+    all_posts też nic nie dodaje do GBT.
+
+  4. Drugi, strukturalny powód
+
+  Według dokumentacji posty nie są przypisane do konkretnego trzęsienia.
+  t15_posts to wszystkie posty o trzęsieniach na całym świecie w tym oknie. Na
+  przykład po Kamczatce M8.8 każdy z 26 wstrząsów w ciągu 35 minut dostał
+  266-588 postów. Tylko t15_posts_place jest specyficzne dla trzęsienia, a ono
+  jest prawie zawsze zerem (punkt 3).
+
+  Do tego model uczy się tylko na trzęsieniach niezależnych. Najgłośniejsze
+  serie, czyli wstrząsy wtórne, nie są ani w treningu, ani w ocenie.
+
+  Co bym sprawdził
+
+  Bluesky robi Michał, więc to są pytania do niego:
+  1. Kto pisze posty, które liczą się do all_t15_posts_place, a wypadają po
+     filtrze? Jeśli to boty-agregatory USGS, filtr działa dobrze. Jeśli ludzie,
+     to jest błąd.
+  2. Czy da się przypisać post do jednego trzęsienia, np. po nazwie miejsca albo
+     regionu, zamiast liczyć wszystkie posty w oknie?
+  3. Czy zostawić posty ludzi z nazwą regionu lub kraju, a nie tylko miasta?
+     place_region jest znany dla każdego trzęsienia.
+
+  Mogę przygotować takie zestawienie dla punktu 1 na lokalnych danych w
+  data/processed, tylko do odczytu i bez zmian w kodzie Bluesky. Byłaby to
+  próbka postów z nazwą miejsca, które filtr odrzucił, z podziałem na boty i
+  odrzucone tematycznie.
+
+> how to export this chat? we need to show our ai usage
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● You can export this chat in a few ways. The easiest is /export. But the course
+  grades screenshots in the report, not a file, so you probably want both.
+
+  1. /export (easiest). Type /export in the chat. It saves the conversation as a
+  text file or copies it to the clipboard. If the VS Code panel doesn't accept
+  it, open a terminal in the project and run:
+  claude --resume 6a554b4a-bd58-4eff-878a-ec45625f29fa
+  Then type /export there.
+
+  2. The raw transcript. Claude Code already saves every session here:
+  C:\Users\anost\.claude\projects\c--Users-anost-OneDrive-Pulpit-DS-sem2-big-dat
+  a\6a554b4a-bd58-4eff-878a-ec45625f29fa.jsonl
+  It's JSON lines with all tool calls and outputs, so it's hard to read. I can
+  turn it into a readable Markdown file with just your messages and my replies,
+  saved in the scratchpad or anywhere you choose.
+
+  3. Screenshots, which is what the course actually checks. In
+  TEMP_additional_CONTEXT/leon.txt, the MS2 feedback says the team lost 0.5
+  points for having no GenAI conversation screenshots. The MS3 report has a
+  figure fig:genai with three frames, (a), (b) and (c). They're planned in
+  TEMP_CONTEXT/screeny_ms3.md, and the PNGs go into docs/report/figures/genai/.
+  All three slots are already planned for Michał's chats. If you want your
+  batch-model work in the report too, good moments from this chat are:
+  - the 4-fold comparison table, where GBT beats logistic_full (0.903) right
+    away;
+  - the StackOverflowError diagnosis and the switch from 200 to 100 trees;
+  - the final results.md numbers (0.931);
+  - the Bluesky analysis, where filtered vs all posts gives 0.564 vs 0.751 for
+    t15_posts_place.
+
+  Before you share the .jsonl or the export, look through it. It includes full
+  tool outputs, file paths on your machine and parts of project files.
+
+  Should I make the readable Markdown version (option 2)?
