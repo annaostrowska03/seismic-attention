@@ -140,6 +140,10 @@ python scripts/hive_gdelt.py verify
 docker compose exec spark-master /opt/spark/bin/spark-submit /opt/app/scripts/load_history.py
 docker compose exec spark-master /opt/spark/bin/spark-submit /opt/app/scripts/spark_coverage_labels.py
 
+# coverage by group for the report (MS3): tables in data/processed/eda_coverage/, then the figures
+docker compose exec spark-master /opt/spark/bin/spark-submit /opt/app/scripts/spark_coverage_eda.py
+python scripts/coverage_eda_figures.py        # -> docs/report/figures/ms3_coverage/
+
 # tests
 python scripts/run_spark_tests.py
 ```
@@ -168,6 +172,26 @@ Labels (`coverage_labels`, 2024–2025, 14 956 earthquakes):
 Not aftershocks with a label: 9 137, of which 53.8% covered. NULL: 391 (2.6%), of them 376 in June 2025.
 Cross-check: `quake_coverage` from `eda_history.py` (independent run on data to 2026-11) agrees
 for all 14 956 earthquakes in `n_articles`, `min_dist_km`, `gdelt_complete` and `aftershock`.
+
+Coverage by group (`scripts/spark_coverage_eda.py`, MS3; module `src/seismic_attention/coverage_eda.py`).
+It reads `coverage_labels`, so it uses the same earthquakes as the models. Covered share of the
+labelled earthquakes:
+
+| Group | Independent | Aftershocks | All |
+|---|---|---|---|
+| 2024-2025 | 53.8% of 9 137 | 74.5% of 5 428 | 61.5% of 14 565 |
+| 2024 | 50.0% of 4 633 | 59.5% of 1 764 | 52.6% of 6 397 |
+| 2025 (the test year of the models) | 57.7% of 4 504 | 81.8% of 3 664 | 68.5% of 8 168 |
+| M4.5-4.9 / M5.0-5.9 / M6.0-6.9 / M7+ | 52.0 / 56.9 / 73.0 / 92.3% | | |
+| region only (no named place) / named place 0-10 km / 200 km or more | 9.3 / 93.8 / 32.2% | | |
+| depth 300 km or more | 21.6% of 459 | | |
+| July 2025 (Kamchatka M8.8: 890 aftershocks of 1 321 earthquakes) | 57.7% | 88.9% | 78.9% |
+
+Aftershocks are covered more often than independent earthquakes (74.5% vs 53.8%) and are 37% of the
+labelled earthquakes, more after a large earthquake (Kamchatka 2025: 1 703 of the 1 999 labelled
+earthquakes with the region "Russia" are aftershocks). With them the covered share of 2025 looks 10.8 points higher.
+The independent share rises from about 36% (January-April 2024) to 55-60% from mid-2024 and stays there
+in 2025: the period of `earthquakenewstoday.com` (section 9).
 
 ## 9. Known data issues and limitations
 
@@ -202,7 +226,8 @@ for all 14 956 earthquakes in `n_articles`, `min_dist_km`, `gdelt_complete` and 
 
 ## 11. Test cases
 
-IDs as in the MS2 test documentation ([testing.md](testing.md)). F = functional (`pytest`, every pull
+Logs of the I and Q checks: [test_evidence/team/](test_evidence/team/README.md) (LAB-I-02, LAB-Q-03:
+`07_coverage_eda.txt`). IDs as in the MS2 test documentation ([testing.md](testing.md)). F = functional (`pytest`, every pull
 request in GitHub Actions and `python scripts/run_spark_tests.py`), I = integration, Q = data quality.
 The history download and loading (HIST-*) are listed in [testing.md](testing.md).
 
@@ -226,6 +251,10 @@ The history download and loading (HIST-*) are listed in [testing.md](testing.md)
 | LAB-I-01 | Label table built | `spark-submit scripts/spark_coverage_labels.py` | one row per earthquake of the study period; table `seismic.coverage_labels` | 14 956 earthquakes, 391 with NULL label (22.11) |
 | LAB-Q-01 | Labels agree with an independent run | full outer join of `coverage_labels` and `quake_coverage` of `eda_history.py`, limited to 2024–2025 | 0 differences in `n_articles`, `min_dist_km`, window completeness and aftershock flag | 0 after the end-of-period fix (first 27 differences on 30–31.12.2025) (22.11) |
 | LAB-Q-02 | One row per earthquake, NULL only for incomplete windows | Hive: rows, distinct `id`, NULL labels, incomplete windows of `coverage_labels` | rows = distinct ids; NULL labels = incomplete windows | 14 956 = 14 956; 391 = 391 (22.11) |
+| LAB-F-09 | Bins of the coverage tables (MS3) | `tests/test_coverage_eda.py::test_magnitude_bins_use_lower_edges`, `test_place_distance_bins_and_region_only`, `test_depth_bins_and_month` | lower edge of each bin, edges included (M5.0 in 5.0, 10 km in 10); region-only place in its own bin (-1) | passed |
+| LAB-F-10 | Counts and covered shares of the coverage tables (MS3) | `test_total_counts_and_shares_skip_missing_labels`, `test_coverage_by_month` | earthquakes without a label counted apart and never in a share; separate shares of all, independent and aftershocks; no labelled earthquake in a group gives NULL, not 0 | passed |
+| LAB-I-02 | Coverage tables from the label table (MS3) | `spark-submit scripts/spark_coverage_eda.py` | 7 CSV tables and `report.md` in `data/processed/eda_coverage/` | 7 tables in 26 s (20.12) |
+| LAB-Q-03 | Coverage tables agree with the label table and the model evaluation | totals of `coverage_total.csv` and `coverage_by_year.csv` against section 8 and `docs/model_evaluation.md` | 14 956 earthquakes, 391 without label, 9 137 independent (53.8% covered); 2025: 4 504 independent, 57.7% covered | as expected (20.12) |
 
 Strength of `tests/test_labels.py` (LAB-F-08) was checked with 6 deliberate changes in `labels.py`
 (`<` instead of `<=` at the window end, the rejected gap rule that keeps positives in incomplete windows,

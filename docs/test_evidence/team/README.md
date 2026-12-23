@@ -13,5 +13,6 @@ command and the run time.
 | `04_usgs_gdelt_period_stats.txt` | HIST-Q-05 (statistics of the study period) |
 | `05_stream_vs_batch.txt` | STR-I-01, STR-Q-01 (streaming run and comparison with the batch table) |
 | `06_verify_history.txt` | HIST-Q-01 … HIST-Q-04 (`scripts/verify_history.py`) |
+| `07_coverage_eda.txt` | LAB-I-02, LAB-Q-03 (coverage tables of the MS3 exploratory analysis, `scripts/spark_coverage_eda.py`) |
 
 All automated tests of the repository: [../pytest_all.txt](../pytest_all.txt) (82 passed).
